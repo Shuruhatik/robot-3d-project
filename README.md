@@ -1,6 +1,6 @@
 # 3D Robot
 
-**[▶ Play it live](https://shuruhatik.github.io/robot-3d-project/)**
+**[▶ Play it live](http://shuruhatik.me/robot-3d-project/)**
 
 An interactive 3D robot built with [Three.js](https://threejs.org/) — no build step, just open `index.html`.
 
