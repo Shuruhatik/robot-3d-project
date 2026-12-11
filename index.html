@@ -273,7 +273,7 @@ h3{font-weight:600}
     <div class="card"><h4><svg class="ic"><use href="#i-music"/></svg>Dance</h4><p>Egyptian street-dance (mahraganat) moves — knee bounce, fist pumps, <em>taqib</em> foot flicks, the hand "qass" cut, shaping circles, hands overhead, hip twists, claps and a spin finale — all locked to the song's detected beat. If <code>dance.mp3</code> sits next to <code>index.html</code> (or you pick a file in Customize), it plays and the dance lasts exactly as long as the song.</p></div>
     <div class="card"><h4><svg class="ic"><use href="#i-spin"/></svg>Spin</h4><p>A full 360° rotation around the Y axis with ease-in-out and outstretched arms.</p></div>
     <div class="card"><h4><svg class="ic"><use href="#i-layers"/></svg>Explode</h4><p>Each main part shifts along its own vector (exploded view) so you can see the parts separated yet linked by joints.</p></div>
-    <div class="card"><h4><svg class="ic"><use href="#i-route"/></svg>Auto demo</h4><p>The robot patrols a square on its own: forward, right, back, left, so you can see every direction.</p></div>
+    <div class="card"><h4><svg class="ic"><use href="#i-route"/></svg>Auto demo</h4><p>An autopilot wanders on its own: it looks ahead, jumps or sprint-vaults onto obstacles it can climb, bounces away from ones that are too tall or from the arena edge, and sometimes stops to wave or spin.</p></div>
   </div>
 </section>
 
@@ -1010,6 +1010,56 @@ function danceStep(dt,e,D){
   dr(armL.el,'x',ELx);dr(armL.el,'z',ELz);dr(armR.el,'x',ERx);dr(armR.el,'z',ERz);
 }
 
+/* =========================================================
+   Auto demo: a small autopilot that wanders on its own.
+   It looks ahead, jumps / sprint-vaults onto obstacles it can climb, bounces away
+   from ones that are too tall or from the arena edge, and turns in smooth arcs.
+   ========================================================= */
+const ai={h:0,target:0,t:0,sprintT:0,pause:0,emoteT:7,edge:0,plan:0,sprint:false,cx:0,cz:0,ct:0};
+function aiReset(){
+  ai.h=ai.target=heading;ai.t=0;ai.sprintT=0;ai.pause=0;ai.emoteT=6+Math.random()*5;ai.edge=0;ai.plan=0;ai.sprint=false;
+  ai.cx=robot.position.x;ai.cz=robot.position.z;ai.ct=0;
+}
+function autoPilot(dt){
+  const P=robot.position,STOP={dx:0,dz:0,mag:0};
+  if(ai.pause>0){ai.pause-=dt;ai.sprint=false;return STOP}
+  // now and then stop and show off
+  ai.emoteT-=dt;
+  if(ai.emoteT<=0&&grounded&&!act){
+    ai.emoteT=9+Math.random()*7;const n=Math.random()<.5?'wave':'spin';
+    startAct(n);ai.pause=n==='wave'?2.6:1.4;return STOP;
+  }
+  // wander: pick a slightly different heading every 1-3 s, sprint in bursts
+  ai.t-=dt;if(ai.t<=0){ai.t=1.2+Math.random()*2.2;ai.target=ai.h+(Math.random()-.5)*1.6}
+  ai.sprintT-=dt;if(ai.sprintT<=0){ai.sprint=Math.random()<.35;ai.sprintT=1.5+Math.random()*2}
+  ai.edge-=dt;
+  const sx=Math.sin(ai.h),sz=Math.cos(ai.h);
+  // keep away from the arena edge: turn back toward the middle
+  const r=Math.hypot(P.x,P.z);
+  if(ai.edge<=0&&r>ARENA-4&&(P.x*sx+P.z*sz)/r>-.2){ai.target=Math.atan2(-P.x,-P.z)+(Math.random()-.5);ai.t=2;ai.edge=1.5}
+  // look ahead for obstacles
+  const near=groundAt(P.x+sx*.9,P.z+sz*.9)-P.y;
+  if(near>STEP+.05){
+    if(ai.plan===0)ai.plan=(near<=2.0&&Math.random()<.75)?1:2;       // 1 = climb it, 2 = bounce away
+    if(ai.plan===1){
+      ai.sprint=near>1.5;                                           // tall ones: sprint-vault
+      if(grounded&&near<=1.5)doJump();                               // low ones: plain jump
+    }else{
+      ai.target=ai.h+Math.PI*(.6+Math.random()*.5)*(Math.random()<.5?1:-1);ai.t=1.5;ai.plan=0;
+    }
+  }else if(grounded)ai.plan=0;
+  // stuck? (pressed against something) -> turn around
+  ai.ct+=dt;
+  if(ai.ct>1){
+    if(Math.hypot(P.x-ai.cx,P.z-ai.cz)<.4&&grounded){ai.target=ai.h+Math.PI*(.5+Math.random()*.5)*(Math.random()<.5?1:-1);ai.t=1.5;ai.plan=0}
+    ai.cx=P.x;ai.cz=P.z;ai.ct=0;
+  }
+  // smooth steering (arcs instead of sharp turns)
+  const diff=Math.atan2(Math.sin(ai.target-ai.h),Math.cos(ai.target-ai.h));
+  ai.h+=clamp(diff,-2.8*dt,2.8*dt);
+  return{dx:Math.sin(ai.h),dz:Math.cos(ai.h),mag:1};
+}
+
 function update(dt){
   time+=dt;
   const spd=+$('#spd').value,P=robot.position;
@@ -1022,11 +1072,22 @@ function update(dt){
     const fx=-Math.sin(az),fz=-Math.cos(az),rx=Math.cos(az),rz=-Math.sin(az);
     dx=fx*my+rx*mx;dz=fz*my+rz*mx;
   }else if(auto){
-    autoT+=dt;const d=AUTO_DIRS[Math.floor(autoT/1.8)%4];dx=d[0];dz=d[1];mag=1;
+    const d=autoPilot(dt);dx=d.dx;dz=d.dz;mag=d.mag;
+  }
+  // mirror keyboard / autopilot input on the on-screen joystick (camera-relative)
+  if(joyId===null){
+    let kx=0,ky=0;
+    if(mag>0){
+      const L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,fx=-Math.sin(az),fz=-Math.cos(az),rx=Math.cos(az),rz=-Math.sin(az);
+      kx=ux*rx+uz*rz;ky=-(ux*fx+uz*fz);                      // x right, y down
+      const m=Math.min(1,mag);kx*=m;ky*=m;
+    }
+    const R=joyEl.offsetWidth/2-knob.offsetWidth/2+6;
+    knob.style.transform=`translate(${kx*R}px,${ky*R}px)`;
   }
   const len=Math.hypot(dx,dz);
   let moving=len>0;
-  sprint=moving&&(spr.key||spr.btn);
+  sprint=moving&&(spr.key||spr.btn||(auto&&ai.sprint));
   if(sprint&&!wasSprint)SFX.dash();wasSprint=sprint;
   sprintK+=((sprint?1:0)-sprintK)*Math.min(1,dt*6);
   if(moving){dx/=len;dz/=len;
@@ -1259,7 +1320,7 @@ const bEx=$('#bExplode');
 const exLabel=()=>{bEx.innerHTML=ico(exploded?'wrench':'layers');bEx.title=exploded?'Assemble parts':'Explode parts'};
 exLabel();
 bEx.onclick=()=>{exploded=!exploded;SFX.servo(exploded);bEx.classList.toggle('on',exploded);exLabel()};
-$('#bAuto').onclick=function(){auto=!auto;autoT=0;this.classList.toggle('on',auto)};
+$('#bAuto').onclick=function(){auto=!auto;if(auto)aiReset();this.classList.toggle('on',auto)};
 $('#bReset').onclick=()=>{robot.position.set(0,0,0);heading=0;act=null;vy=0;grounded=true;vaulting=false;auto=false;$('#bAuto').classList.remove('on');az=.45;el=.32;dist=13;select(null)};
 
 const KEYS={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
