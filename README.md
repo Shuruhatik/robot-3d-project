@@ -1,5 +1,7 @@
 # 3D Robot
 
+**[▶ Play it live](https://shuruhatik.github.io/robot-3d-project/)**
+
 An interactive 3D robot built with [Three.js](https://threejs.org/) — no build step, just open `index.html`.
 
 ## Features
@@ -28,6 +30,7 @@ Then open <http://localhost:8765>. (Serving over HTTP is needed for beat detecti
 | `Space` | Jump |
 | `E` / `R` / `T` | Wave / Dance / Spin |
 | `M` | Mute |
+| `F` | Fullscreen |
 | Mouse | Drag = orbit, wheel = zoom, click = inspect a part |
 
 ## Dance song

@@ -17,6 +17,8 @@ a{color:inherit;text-decoration:none}
 nav{position:fixed;top:0;inset-inline:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:10px 28px;background:rgba(7,11,22,.75);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 nav .logo{font-weight:800;font-size:19px;color:var(--cyan);letter-spacing:.5px;display:flex;align-items:center;gap:8px}
 nav .logo .ic{font-size:24px}
+.nr{display:flex;align-items:center;gap:20px}
+.navbtn{width:36px;height:36px;border-radius:50%;padding:0;justify-content:center;font-size:18px;background:transparent;border:1px solid var(--line);color:var(--text)}
 nav ul{display:flex;gap:24px;list-style:none;font-size:14px;font-weight:500}
 nav ul a{color:var(--mute);transition:.2s}nav ul a:hover{color:var(--cyan)}
 /* stage */
@@ -149,6 +151,8 @@ h3{font-weight:600}
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
@@ -157,13 +161,16 @@ h3{font-weight:600}
 
 <nav>
   <div class="logo"><svg class="ic"><use href="#i-bot"/></svg>ROBO·3D</div>
-  <ul>
-    <li><a href="#stage">Robot</a></li>
-    <li><a href="#parts">Parts</a></li>
-    <li><a href="#motion">Motion</a></li>
-    <li><a href="#docs">Docs</a></li>
-    <li><a href="#team">Team</a></li>
-  </ul>
+  <div class="nr">
+    <ul>
+      <li><a href="#stage">Robot</a></li>
+      <li><a href="#parts">Parts</a></li>
+      <li><a href="#motion">Motion</a></li>
+      <li><a href="#docs">Docs</a></li>
+      <li><a href="#team">Team</a></li>
+    </ul>
+    <button class="navbtn" id="bFs" title="Fullscreen (F)" aria-label="Toggle fullscreen"></button>
+  </div>
 </nav>
 
 <!-- ============ 3D stage ============ -->
@@ -1264,6 +1271,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyR')startAct('dance');
   else if(e.code==='KeyT')startAct('spin');
   else if(e.code==='KeyM'){SFX.toggle();muteIcon()}
+  else if(e.code==='KeyF')toggleFs();
 });
 addEventListener('keyup',e=>{if(KEYS[e.code])held[KEYS[e.code]]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')spr.key=false});
 addEventListener('blur',()=>{Object.keys(held).forEach(k=>held[k]=false);spr.key=false});
@@ -1377,6 +1385,14 @@ renderSaved();
 applySkin(skin);
 $('#cSongBtn').onclick=()=>$('#cSongFile').click();
 $('#cSongFile').onchange=e=>{const f=e.target.files[0];if(f){Music.setSrc(URL.createObjectURL(f),f.name.length>26?f.name.slice(0,24)+'…':f.name)}};
+
+/* fullscreen */
+const bFs=$('#bFs'),fsEl=document.documentElement;
+if(!fsEl.requestFullscreen)bFs.style.display='none';
+const fsIcon=()=>{const on=!!document.fullscreenElement;bFs.innerHTML=ico(on?'min':'max');bFs.title=on?'Exit fullscreen (F)':'Fullscreen (F)'};
+const toggleFs=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(fsEl.requestFullscreen)fsEl.requestFullscreen().catch(()=>{})};
+fsIcon();bFs.onclick=toggleFs;
+document.addEventListener('fullscreenchange',()=>{fsIcon();resize()});
 
 // welcome wave
 setTimeout(()=>startAct('wave'),700);
