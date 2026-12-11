@@ -35,7 +35,7 @@ Then open <http://localhost:8765>. (Serving over HTTP is needed for beat detecti
 
 ## Dance song
 
-The song is not included. Put your own audio file next to `index.html` as `dance.mp3` (or pick a file in the Customize panel). The robot dances for the song's full length, locked to its detected tempo.
+`dance.mp3` is included and loaded by default. The robot dances for the song's full length, locked to its detected tempo. To use another track, replace `dance.mp3` or pick a file in the Customize panel.
 
 ## Team
 

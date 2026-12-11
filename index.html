@@ -14,12 +14,14 @@ html{scroll-behavior:smooth}
 body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
 a{color:inherit;text-decoration:none}
 .ic{width:1em;height:1em;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-nav{position:fixed;top:0;inset-inline:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:10px 28px;background:rgba(7,11,22,.75);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav .logo{font-weight:800;font-size:19px;color:var(--cyan);letter-spacing:.5px;display:flex;align-items:center;gap:8px}
-nav .logo .ic{font-size:24px}
+nav{position:fixed;top:0;inset-inline:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:14px 26px;background:linear-gradient(to bottom,rgba(5,8,18,.7),rgba(5,8,18,0));transition:background .3s,padding .3s}
+nav.solid{background:rgba(7,11,22,.88);backdrop-filter:blur(10px);padding:10px 26px;box-shadow:0 1px 0 var(--line)}
+nav .logo{font-weight:800;font-size:15px;color:var(--text);letter-spacing:.14em;display:flex;align-items:center;gap:8px;opacity:.9}
+nav .logo .ic{font-size:20px;color:var(--cyan)}
 .nr{display:flex;align-items:center;gap:20px}
-.navbtn{width:36px;height:36px;border-radius:50%;padding:0;justify-content:center;font-size:18px;background:transparent;border:1px solid var(--line);color:var(--text)}
-nav ul{display:flex;gap:24px;list-style:none;font-size:14px;font-weight:500}
+.navbtn{width:34px;height:34px;border-radius:50%;padding:0;justify-content:center;font-size:17px;background:rgba(255,255,255,.06);border:none;color:var(--text)}
+.navbtn:hover{background:rgba(255,255,255,.14)}
+nav ul{display:flex;gap:22px;list-style:none;font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
 nav ul a{color:var(--mute);transition:.2s}nav ul a:hover{color:var(--cyan)}
 /* stage */
 #stage{position:relative;height:100vh;min-height:620px;overflow:hidden;background:#070b16}
@@ -1385,6 +1387,11 @@ renderSaved();
 applySkin(skin);
 $('#cSongBtn').onclick=()=>$('#cSongFile').click();
 $('#cSongFile').onchange=e=>{const f=e.target.files[0];if(f){Music.setSrc(URL.createObjectURL(f),f.name.length>26?f.name.slice(0,24)+'…':f.name)}};
+
+/* navbar turns solid once you scroll past the game */
+const navEl=document.querySelector('nav');
+const navScroll=()=>navEl.classList.toggle('solid',scrollY>stage.clientHeight-80);
+addEventListener('scroll',navScroll,{passive:true});navScroll();
 
 /* fullscreen */
 const bFs=$('#bFs'),fsEl=document.documentElement;
