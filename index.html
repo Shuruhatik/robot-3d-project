@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Robot — Animated Robot Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070b16;--panel:#0f1730;--panel2:#141f40;--line:#223058;--cyan:#00e5ff;--orange:#ff9a1f;--text:#e6ecff;--mute:#93a1c9}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
+a{color:inherit;text-decoration:none}
+.ic{width:1em;height:1em;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav{position:fixed;top:0;inset-inline:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:10px 28px;background:rgba(7,11,22,.75);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .logo{font-weight:800;font-size:19px;color:var(--cyan);letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+nav .logo .ic{font-size:24px}
+nav ul{display:flex;gap:24px;list-style:none;font-size:14px;font-weight:500}
+nav ul a{color:var(--mute);transition:.2s}nav ul a:hover{color:var(--cyan)}
+/* stage */
+#stage{position:relative;height:100vh;min-height:620px;overflow:hidden;background:#070b16}
+#c{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#c:active{cursor:grabbing}
+#info{position:absolute;top:78px;left:28px;width:300px;background:rgba(15,23,48,.78);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:16px}
+#info h3{color:var(--orange);font-size:17px}
+#info .tag{display:inline-block;font-size:12px;color:var(--cyan);border:1px solid var(--cyan);border-radius:20px;padding:0 10px;margin:4px 0}
+#info p{font-size:13.5px;color:var(--text)}
+/* gamepad layout: left = joystick, right = actions */
+.pad{position:absolute;bottom:26px;user-select:none;-webkit-user-select:none;touch-action:none}
+.pad-l{left:max(22px,env(safe-area-inset-left))}
+.pad-r{right:max(22px,env(safe-area-inset-right))}
+#joy{--ks:72px;position:relative;width:176px;height:176px;border-radius:50%;cursor:pointer;touch-action:none;
+  background:radial-gradient(circle at 50% 50%,rgba(0,229,255,.10),rgba(15,23,48,.88) 62%);
+  border:1.5px solid rgba(0,229,255,.35);box-shadow:inset 0 0 34px rgba(0,229,255,.14),0 0 0 7px rgba(0,229,255,.06),0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+#joy::before{content:"";position:absolute;inset:26px;border-radius:50%;border:1px dashed rgba(147,161,201,.3)}
+#joy .t{position:absolute;color:rgba(147,161,201,.75);font-size:15px}
+#joy .tu{top:6px;left:50%;margin-left:-7.5px}#joy .td{bottom:6px;left:50%;margin-left:-7.5px}
+#joy .tl{left:6px;top:50%;margin-top:-7.5px}#joy .tr{right:6px;top:50%;margin-top:-7.5px}
+#knob{position:absolute;left:50%;top:50%;width:var(--ks);height:var(--ks);margin:calc(var(--ks)/-2) 0 0 calc(var(--ks)/-2);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7df3ff,#00b8d4 55%,#00667a);box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 22px rgba(0,229,255,.45),inset 0 -4px 8px rgba(0,0,0,.25);
+  transition:transform .14s ease-out;will-change:transform}
+#knob.drag{transition:none}
+.face{position:relative;width:260px;height:184px}
+.face button{position:absolute;width:72px;height:72px;border-radius:50%;font-size:26px;line-height:1.1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:rgba(15,23,48,.82);backdrop-filter:blur(6px);box-shadow:0 8px 22px rgba(0,0,0,.4)}
+.face button .ic{font-size:26px}
+.face button small{font-size:11px;color:var(--mute);font-weight:500}
+.face button:active small,.face button.on small{color:#001018}
+.face .wave{right:168px;top:0}.face .dance{right:84px;top:0}.face .spin{right:0;top:0}
+.face .jump{right:0;bottom:0;width:88px;height:88px;border-color:var(--cyan);box-shadow:0 0 16px rgba(0,229,255,.2),0 8px 22px rgba(0,0,0,.4)}
+.face .sprint{right:100px;bottom:0;width:80px;height:80px;border-color:var(--orange)}
+.face .sprint.on small{color:#1a0d00}.face .sprint.on{background:var(--orange);border-color:var(--orange);color:#1a0d00}
+#mm{position:absolute;right:28px;top:78px;width:132px;height:132px;pointer-events:none}
+@media(max-height:760px),(max-width:800px){#mm{display:none}}
+button{font-family:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;cursor:pointer;padding:6px 12px;font-size:13px;font-weight:500;transition:.15s;user-select:none;touch-action:none;display:inline-flex;align-items:center;gap:6px}
+button:hover{border-color:var(--cyan);background:#1b2a58}
+button.on,button:active{background:var(--cyan);color:#001018;border-color:var(--cyan)}
+input[type=range]{accent-color:var(--cyan)}
+.hint{position:absolute;bottom:2px;width:100%;text-align:center;font-size:12px;color:var(--mute);pointer-events:none}
+#status{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(10,16,34,.62);backdrop-filter:blur(6px);color:var(--text);padding:3px 14px 3px 12px;border-radius:30px;font-size:12.5px;white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:8px}
+#status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.tools{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:2px;align-items:center;background:rgba(10,16,34,.72);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:5px 8px;color:var(--mute);white-space:nowrap}
+.tools .tb{width:38px;height:38px;border-radius:50%;border:none;background:transparent;padding:0;justify-content:center;font-size:18px;color:var(--text)}
+.tools .tb:hover{background:rgba(255,255,255,.09)}
+.tools .tb.on{background:var(--cyan);color:#001018}
+.tools .sep{width:1px;height:20px;background:var(--line);margin:0 6px}
+.tools .spd{display:flex;align-items:center;gap:6px;font-size:16px;padding:0 4px}
+.tools .spd input{width:84px}
+/* customize drawer */
+#cust{position:absolute;top:56px;right:0;bottom:0;width:min(340px,92vw);background:rgba(10,16,34,.94);backdrop-filter:blur(14px);border-left:1px solid var(--line);padding:16px 18px 20px;overflow-y:auto;z-index:15;transform:translateX(105%);transition:transform .25s ease;visibility:hidden}
+#cust.open{transform:none;visibility:visible}
+#cust header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#cust h3{font-size:18px}
+#cust h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:18px 0 8px;font-weight:600}
+.xbtn{width:32px;height:32px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px 5px 8px;border-radius:999px;gap:6px}
+.dots{display:inline-flex}.dots i{width:10px;height:10px;border-radius:50%;margin-right:-3px;border:1px solid rgba(0,0,0,.4)}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cc{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;cursor:pointer}
+.cc input{width:28px;height:28px;border:none;border-radius:50%;padding:0;background:none;cursor:pointer}
+.cc input::-webkit-color-swatch-wrapper{padding:0}.cc input::-webkit-color-swatch{border:2px solid rgba(255,255,255,.25);border-radius:50%}
+.slot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13px}
+.slot>span{width:56px;color:var(--mute);flex:none}
+.seg{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.seg button{padding:4px 10px;font-size:12px;border-radius:8px;text-transform:capitalize}
+.savebox{display:flex;gap:6px}
+.savebox input[type=text]{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px}
+.saved{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 12px;margin-top:6px;font-size:13px}
+.saved b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.saved button{padding:4px 8px;font-size:12px}
+.note{font-size:12px;color:var(--mute);margin-top:8px}
+.cfoot{display:flex;gap:8px;margin-top:18px}.cfoot button{flex:1;justify-content:center}
+/* team */
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:10px 0 30px}
+.member{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),#3b6bff);color:#001018;font-weight:800;display:grid;place-items:center;flex:none}
+.mname{font-weight:600;font-size:15px;line-height:1.4}
+.mid{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+/* sections */
+section.page{max-width:1100px;margin:0 auto;padding:90px 22px 20px}
+h2{font-size:32px;font-weight:800;letter-spacing:-.5px;margin-bottom:6px}
+h2 span{color:var(--cyan)}
+.sub{color:var(--mute);margin-bottom:28px;max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;transition:.2s}
+.card:hover{border-color:var(--cyan);transform:translateY(-3px)}
+.card h4{color:var(--cyan);font-size:16px;display:flex;align-items:center;gap:8px}
+.card h4 .ic{font-size:20px}
+.card p{font-size:13.5px;color:var(--mute)}
+.card .tag{font-size:12px;color:var(--orange)}
+.card.click{cursor:pointer}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:30px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;position:relative}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:-14px;left:14px;background:var(--cyan);color:#001018;font-weight:800;width:30px;height:30px;border-radius:50%;display:grid;place-items:center}
+.step h4{margin-top:6px}.step p{font-size:13.5px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;font-size:14px;margin:10px 0 30px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--panel2);color:var(--cyan)}
+code,pre{font-family:'SF Mono',Menlo,Consolas,monospace}
+code{color:#b9c8ff;font-size:.92em}
+pre{background:#050810;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font-size:13px;color:#b9c8ff;margin:10px 0 24px;line-height:1.6}
+kbd{background:#050810;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 8px;font-size:12.5px;color:var(--cyan);font-family:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+h3{font-weight:600}
+@media(max-width:800px){.two{grid-template-columns:1fr}#info{top:auto;bottom:250px;left:12px;width:230px;padding:10px}#info p{font-size:12px}nav ul{display:none}#joy{--ks:60px;width:144px;height:144px}.face{transform:scale(.8);transform-origin:bottom right}.tools{bottom:auto;top:62px;font-size:12px}#status{bottom:auto;top:108px}.hint{display:none}footer{text-align:center;color:var(--mute);padding:40px 20px;border-top:1px solid var(--line);margin-top:50px;font-size:14px;display:flex;justify-content:center;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+
+<!-- ============ icon sprite ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+  <symbol id="i-jump" viewBox="0 0 24 24"><path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".6"/><circle cx="17.5" cy="10.5" r=".6"/><circle cx="8.5" cy="7.5" r=".6"/><circle cx="6.5" cy="12.5" r=".6"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<nav>
+  <div class="logo"><svg class="ic"><use href="#i-bot"/></svg>ROBO·3D</div>
+  <ul>
+    <li><a href="#stage">Robot</a></li>
+    <li><a href="#parts">Parts</a></li>
+    <li><a href="#motion">Motion</a></li>
+    <li><a href="#docs">Docs</a></li>
+    <li><a href="#team">Team</a></li>
+  </ul>
+</nav>
+
+<!-- ============ 3D stage ============ -->
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="info">
+    <h3 id="iName">Click any part</h3>
+    <span class="tag" id="iTag">Interactive</span>
+    <p id="iDesc">Click any part of the robot (or a card in the Parts section below). It will glow orange and its description will appear here.</p>
+  </div>
+
+  <canvas id="mm" width="132" height="132"></canvas>
+
+  <div id="status">Status: Idle</div>
+
+  <div class="pad pad-l">
+    <div id="joy" aria-label="Movement joystick">
+      <svg class="ic t tu"><use href="#i-up"/></svg>
+      <svg class="ic t td"><use href="#i-down"/></svg>
+      <svg class="ic t tl"><use href="#i-left"/></svg>
+      <svg class="ic t tr"><use href="#i-right"/></svg>
+      <div id="knob"></div>
+    </div>
+  </div>
+  <div class="pad pad-r">
+    <div class="face">
+      <button class="wave" data-act="wave"><svg class="ic"><use href="#i-hand"/></svg><small>Wave</small></button>
+      <button class="dance" data-act="dance"><svg class="ic"><use href="#i-music"/></svg><small>Dance</small></button>
+      <button class="spin" data-act="spin"><svg class="ic"><use href="#i-spin"/></svg><small>Spin</small></button>
+      <button class="sprint" id="bSprint"><svg class="ic"><use href="#i-bolt"/></svg><small>Sprint</small></button>
+      <button class="jump" data-act="jump"><svg class="ic"><use href="#i-jump"/></svg><small>Jump</small></button>
+    </div>
+  </div>
+  <div class="tools">
+    <button class="tb" id="bExplode" title="Explode parts" aria-label="Explode parts"></button>
+    <button class="tb" id="bAuto" title="Auto demo" aria-label="Auto demo"><svg class="ic"><use href="#i-route"/></svg></button>
+    <span class="sep"></span>
+    <label class="spd" title="Speed"><svg class="ic"><use href="#i-gauge"/></svg><input id="spd" type="range" min="1" max="5" step="0.5" value="3" aria-label="Speed"></label>
+    <span class="sep"></span>
+    <button class="tb" id="bCust" title="Customize skin" aria-label="Customize skin"><svg class="ic"><use href="#i-palette"/></svg></button>
+    <button class="tb" id="bMute" title="Sound (M)" aria-label="Toggle sound"></button>
+    <button class="tb" id="bReset" title="Reset position" aria-label="Reset position"><svg class="ic"><use href="#i-reset"/></svg></button>
+  </div>
+
+  <aside id="cust" aria-label="Customize robot">
+    <header><h3>Customize</h3><button class="xbtn" id="cClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <h4>Presets</h4><div class="chips" id="cPresets"></div>
+    <h4>Colors</h4><div class="colors" id="cColors"></div>
+    <h4>Outfit</h4><div id="cOutfit"></div>
+    <h4>Dance song</h4>
+    <p class="note" id="cSong" style="margin:0 0 8px"></p>
+    <button id="cSongBtn">Choose audio file</button><input type="file" id="cSongFile" accept="audio/*" hidden>
+    <h4>My skins</h4>
+    <div class="savebox"><input type="text" id="cName" placeholder="Skin name" maxlength="20" aria-label="Skin name"><button id="cSave"><svg class="ic"><use href="#i-save"/></svg>Save</button></div>
+    <div id="cList"></div>
+    <p class="note" id="cNote">Skins are stored in this browser (localStorage).</p>
+    <div class="cfoot"><button id="cRandom"><svg class="ic"><use href="#i-shuffle"/></svg>Randomize</button><button id="cReset"><svg class="ic"><use href="#i-reset"/></svg>Default</button></div>
+  </aside>
+  <div class="hint">Drag to orbit • Scroll to zoom • Joystick or WASD to move • Shift to sprint • Space to jump • M to mute • Sprint into a wall to vault</div>
+</div>
+
+<!-- ============ Parts ============ -->
+<section class="page" id="parts">
+  <h2>Robot <span>Parts</span></h2>
+  <p class="sub">The robot is made of independent parts linked by joints (pivots). Click any card to jump to the 3D model and highlight that part in orange.</p>
+  <div class="grid" id="partsGrid"></div>
+</section>
+
+<!-- ============ Motion ============ -->
+<section class="page" id="motion">
+  <h2>How the robot <span>moves</span></h2>
+  <p class="sub">The robot walks in any direction relative to the camera angle: push the joystick (or press the keys) and it automatically turns its body toward that direction before walking. The further you push, the faster it goes.</p>
+
+  <div class="steps">
+    <div class="step"><h4>Read the input</h4><p>The joystick gives an analog (x, y) vector, and the keys add to it. The result is converted relative to the camera so "forward" always means away from the screen.</p></div>
+    <div class="step"><h4>Turn</h4><p>The robot smoothly rotates around the Y axis to <code>atan2(x, z)</code> (via lerp, shortest path), then starts walking.</p></div>
+    <div class="step"><h4>Walk cycle</h4><p>A sine wave swings the hips in opposite directions. The knee bends only while the leg lifts, and each arm swings against its opposite leg for balance.</p></div>
+    <div class="step"><h4>Translate</h4><p>Position grows along the direction by speed × stick force × time (×1.85 while sprinting). Box colliders block the way unless the step is under 0.5 units, and gravity handles jumps and falls.</p></div>
+  </div>
+
+  <h3 style="margin-bottom:6px">Joint degrees of freedom</h3>
+  <table>
+    <tr><th>Joint</th><th>Axis</th><th>Approx. range</th><th>Purpose</th></tr>
+    <tr><td>Head (neck)</td><td>Y</td><td>±0.3 rad</td><td>Look left / right</td></tr>
+    <tr><td>Shoulder</td><td>X + Z</td><td>0 → 2.6 rad</td><td>Swing or raise the arm</td></tr>
+    <tr><td>Elbow</td><td>X + Z</td><td>0 → 1.2 rad</td><td>Bend the forearm (waving)</td></tr>
+    <tr><td>Hip</td><td>X</td><td>±0.7 rad</td><td>Step forward and back</td></tr>
+    <tr><td>Knee</td><td>X</td><td>0 → 0.9 rad</td><td>Lift the leg during a step</td></tr>
+    <tr><td>Whole body</td><td>Y</td><td>0 → 2π</td><td>Face the direction, spin</td></tr>
+  </table>
+
+  <h3 style="margin-bottom:10px">Special moves</h3>
+  <div class="grid">
+    <div class="card"><h4><svg class="ic"><use href="#i-hand"/></svg>Wave</h4><p>The right arm rises above the head at the shoulder while the forearm oscillates quickly.</p></div>
+    <div class="card"><h4><svg class="ic"><use href="#i-jump"/></svg>Jump</h4><p>Real physics: an upward velocity and gravity. Tucked legs and raised arms in the air, then a knee-bend crouch on landing. Sprinting adds height and distance.</p></div>
+    <div class="card"><h4><svg class="ic"><use href="#i-bolt"/></svg>Sprint</h4><p>Hold Shift (or the Sprint button) to run ~1.85× faster with a forward lean, bigger strides and bent elbows.</p></div>
+    <div class="card"><h4><svg class="ic"><use href="#i-up"/></svg>Vault &amp; climb</h4><p>Sprint into a wall up to ~2 units tall and the robot launches itself over or onto it automatically, tucking its legs in the air.</p></div>
+    <div class="card"><h4><svg class="ic"><use href="#i-music"/></svg>Dance</h4><p>Egyptian street-dance (mahraganat) moves — knee bounce, fist pumps, <em>taqib</em> foot flicks, the hand "qass" cut, shaping circles, hands overhead, hip twists, claps and a spin finale — all locked to the song's detected beat. If <code>dance.mp3</code> sits next to <code>index.html</code> (or you pick a file in Customize), it plays and the dance lasts exactly as long as the song.</p></div>
+    <div class="card"><h4><svg class="ic"><use href="#i-spin"/></svg>Spin</h4><p>A full 360° rotation around the Y axis with ease-in-out and outstretched arms.</p></div>
+    <div class="card"><h4><svg class="ic"><use href="#i-layers"/></svg>Explode</h4><p>Each main part shifts along its own vector (exploded view) so you can see the parts separated yet linked by joints.</p></div>
+    <div class="card"><h4><svg class="ic"><use href="#i-route"/></svg>Auto demo</h4><p>The robot patrols a square on its own: forward, right, back, left, so you can see every direction.</p></div>
+  </div>
+</section>
+
+<!-- ============ Docs ============ -->
+<section class="page" id="docs">
+  <h2>Technical <span>Docs</span></h2>
+  <p class="sub">The whole project is two files: <code>index.html</code> (UI + code) and <code>three.min.js</code> (3D library). Nothing to install — serve the folder or open the file in any modern browser.</p>
+
+  <div class="two">
+    <div>
+      <h3>Tech stack</h3>
+      <table>
+        <tr><th>Technology</th><th>Used for</th></tr>
+        <tr><td>Three.js r128</td><td>3D rendering (WebGL, PBR materials, ACES tone mapping)</td></tr>
+        <tr><td>HTML + CSS</td><td>Interface, virtual joystick and layout</td></tr>
+        <tr><td>JavaScript</td><td>Robot construction, animation, input</td></tr>
+        <tr><td>Web Audio API</td><td>Synthesized sound effects (no audio files)</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Controls</h3>
+      <table>
+        <tr><th>Input</th><th>Action</th></tr>
+        <tr><td>Joystick or <kbd>↑ ↓ ← →</kbd> / <kbd>W A S D</kbd></td><td>Walk</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Jump (higher while sprinting)</td></tr>
+        <tr><td><kbd>Shift</kbd> (hold)</td><td>Sprint — sprint into a wall to vault or climb it</td></tr>
+        <tr><td><kbd>E</kbd> / <kbd>R</kbd> / <kbd>T</kbd></td><td>Wave / Dance / Spin</td></tr>
+        <tr><td><kbd>M</kbd></td><td>Mute / unmute sound effects</td></tr>
+        <tr><td>Mouse</td><td>Drag = orbit, wheel = zoom, click = select part</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3>Scene graph</h3>
+<pre>scene
+ ├─ sky dome + environment map (PMREM reflections)
+ ├─ lights (Hemisphere + Directional + Rim + core light)
+ ├─ floor + grid + arena rings + footstep ripples
+ ├─ parkour course (box colliders: stairs, walls, platforms)
+ └─ robot (Group)            ← position + heading
+     └─ body (Group)         ← bobbing, jump, spin
+         ├─ torso            ← chest + power core + pelvis
+         ├─ head (pivot)     ← neck, head, eyes, antenna
+         ├─ armL / armR (shoulder pivot)
+         │    └─ elbow pivot → forearm → hand
+         └─ legL / legR (hip pivot)
+              └─ knee pivot → shin → foot</pre>
+
+  <h3>Joints (pivots)</h3>
+  <p class="sub" style="margin-bottom:8px">Every moving part lives inside a <code>Group</code> whose origin is the joint itself. Changing the group's <code>rotation</code> rotates the part around the joint, not around its center, and anything nested inside (like the forearm inside the arm) moves with it automatically.</p>
+<pre>// knee nested inside the hip: rotating the hip moves the whole leg
+const knee = new THREE.Group();
+knee.position.set(0, -0.75, 0);   // below the thigh
+hip.add(knee);
+
+// walk cycle
+hipL.rotation.x = -Math.sin(phase) * 0.7 * amp;
+hipR.rotation.x =  Math.sin(phase) * 0.7 * amp;
+kneeL.rotation.x = Math.max(0, Math.cos(phase)) * 0.9 * amp;
+shoulderL.rotation.x =  Math.sin(phase) * 0.6 * amp;  // opposite the leg</pre>
+
+  <h3>Joystick &amp; camera-relative movement</h3>
+<pre>// stick: x right, y down  (-1..1)   keys add to the same vector
+const mx = keysRight - keysLeft + joy.x;
+const my = keysUp - keysDown   - joy.y;
+const f = { x: -Math.sin(az), z: -Math.cos(az) };  // away from camera
+const r = { x:  Math.cos(az), z: -Math.sin(az) };  // screen right
+dir = f * my + r * mx;
+targetHeading = Math.atan2(dir.x, dir.z);
+speed = baseSpeed * min(1, length(mx, my));         // analog</pre>
+
+  <h3>Parkour physics</h3>
+<pre>// each obstacle is a box: { x0, x1, z0, z1, h }
+groundAt(x, z) = tallest box under the robot's footprint
+
+// walking: step up if the ledge is low, otherwise slide / vault
+if (groundAt(next) - y &lt;= STEP) move();
+else if (sprinting &amp;&amp; grounded &amp;&amp; need &lt;= 2.1)
+  vy = sqrt(2 * G * (need + 0.4));   // auto vault / climb
+
+// vertical
+vy -= G * dt;  y += vy * dt;
+if (y &lt; groundAt()) land();</pre>
+
+  <h3 id="team">Team</h3>
+  <div class="team">
+    <div class="member"><div class="avatar">1</div><div><div class="mname" lang="ar" dir="rtl">محمد عبدالكريم محمد عباس</div><div class="mid">ID 2421052</div></div></div>
+    <div class="member"><div class="avatar">2</div><div><div class="mname" lang="ar" dir="rtl">محمد عبدالله علي حسن</div><div class="mid">ID 2421059</div></div></div>
+    <div class="member"><div class="avatar">3</div><div><div class="mname" lang="ar" dir="rtl">محمد عمر محمد</div><div class="mid">ID 2421071</div></div></div>
+    <div class="member"><div class="avatar">4</div><div><div class="mname" lang="ar" dir="rtl">محمد فتحي مصطفي</div><div class="mid">ID 2421080</div></div></div>
+    <div class="member"><div class="avatar">5</div><div><div class="mname" lang="ar" dir="rtl">محمد عثمان محمد عثمان</div><div class="mid">ID 2421061</div></div></div>
+  </div>
+
+  <h3>Skin customization</h3>
+  <p class="sub" style="margin-bottom:8px">Open the palette button in the toolbar to restyle the robot live. Six color roles (body, trim, joints, glow, clothes, accent) recolor the shared materials, and five outfit slots (top, bottom, head, extra, shoes) attach clothing meshes to the matching joints — so a sleeve bends with the elbow and the cape streams behind while sprinting. Skins can be saved by name and are restored automatically on the next visit.</p>
+<pre>// a skin is plain JSON
+{ body:'#e8edf7', dark:'#1d2540', joint:'#8d99bd', glow:'#00e5ff',
+  cloth:'#3b5bdb', accent:'#ff9a1f',
+  top:'jacket', bottom:'pants', head:'cap', extra:'cape', shoes:'sneakers' }
+
+localStorage['robo3d.skins'] = JSON.stringify({ "My skin": skin })  // saved library
+localStorage['robo3d.skin']  = JSON.stringify(skin)                 // last used</pre>
+
+  <h3>Development notes</h3>
+  <ul style="color:var(--mute);padding-left:22px">
+    <li>To add a move: add its name and duration to <code>ACTIONS</code>, then pose the joints in <code>update()</code>.</li>
+    <li>To add parkour: call <code>block(centerX, centerZ, width, depth, height)</code> — it creates the mesh and the collider together.</li>
+    <li>To change colors: edit the materials in the <code>MAT</code> object.</li>
+    <li>To add a part: use <code>add(parent, geometry, material, partKey, pos)</code> and describe it in <code>PARTS</code>.</li>
+  </ul>
+</section>
+
+<footer><svg class="ic" style="font-size:18px"><use href="#i-bot"/></svg>3D Robot Project • Built with Three.js • Drag, click and try every move</footer>
+
+<script src="three.min.js"></script>
+<script>
+/* =========================================================
+   Part data (for the explanations)
+   ========================================================= */
+const PARTS={
+  head:{n:'Head',t:'Fixed + Y rotation',d:'Houses the sensors and eyes. It turns left and right slightly so the robot "looks around" while idle.'},
+  eyes:{n:'Eyes (sensors)',t:'Emissive light',d:'The robot\'s cameras. Made from an emissive material so they glow in the dark.'},
+  antenna:{n:'Antenna',t:'Signal',d:'Receives remote-control commands. The glowing tip shows the robot is powered on.'},
+  neck:{n:'Neck',t:'Joint',d:'A joint linking the head to the torso that lets the head turn around the vertical axis.'},
+  torso:{n:'Torso (chest)',t:'Main body',d:'The main frame every other part attaches to. The battery and processor sit in the back.'},
+  core:{n:'Power core',t:'Energy source',d:'The glowing heart of the robot, supplying power to every joint.'},
+  hip:{n:'Pelvis & hips',t:'Joint — X axis',d:'Connects the legs to the body and swings forward and back with every step.'},
+  shoulder:{n:'Shoulder',t:'Joint — X and Z axes',d:'Swings the arm while walking and raises it sideways or upward when waving and jumping.'},
+  arm:{n:'Arm & forearm',t:'Moving part',d:'Swings opposite the matching leg while walking to keep the robot balanced.'},
+  elbow:{n:'Elbow',t:'Joint — X / Z axis',d:'Bends the forearm. It produces the quick oscillation of the wave.'},
+  hand:{n:'Hand',t:'Arm end',d:'The end of the arm. Could be upgraded to a gripper for holding objects.'},
+  thigh:{n:'Thigh',t:'Moving part',d:'The upper leg, swinging forward and back around the hip joint.'},
+  knee:{n:'Knee',t:'Joint — X axis',d:'Bends while the leg lifts so the foot clears the ground during the swing phase of a step.'},
+  shin:{n:'Shin',t:'Moving part',d:'The lower leg, moving together with the knee.'},
+  foot:{n:'Foot',t:'Fixed',d:'The base that touches the ground, made wide for stability.'}
+};
+const $=s=>document.querySelector(s);
+const ico=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
+
+/* =========================================================
+   Renderer / scene
+   ========================================================= */
+const stage=$('#stage'),canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=.92;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const FOG=0x0a1431;
+scene.fog=new THREE.Fog(FOG,45,130);
+const camera=new THREE.PerspectiveCamera(46,1,.1,300);
+
+/* ---- canvas textures ---- */
+function canvasTex(w,h,draw,srgb){
+  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;return t;
+}
+const skyTex=canvasTex(8,512,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,'#03050c');gr.addColorStop(.30,'#0a1433');gr.addColorStop(.47,'#122a5c');
+  gr.addColorStop(.5,'#173468');gr.addColorStop(.53,'#0b1636');gr.addColorStop(1,'#04060d');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+},true);
+const glowTex=canvasTex(128,128,(g)=>{
+  const gr=g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.4)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);
+});
+const arenaTex=canvasTex(512,512,(g,w,h)=>{
+  const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+  gr.addColorStop(0,'#16264f');gr.addColorStop(.7,'#0f1d44');gr.addColorStop(1,'#0a1430');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+},true);
+
+// sky dome + stars
+const sky=new THREE.Mesh(new THREE.SphereGeometry(150,32,32),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,toneMapped:false}));
+scene.add(sky);
+{const n=500,pos=new Float32Array(n*3);
+ for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,e=Math.random()*1.25+.1,r=140;
+   pos[i*3]=Math.cos(a)*Math.cos(e)*r;pos[i*3+1]=Math.sin(e)*r;pos[i*3+2]=Math.sin(a)*Math.cos(e)*r}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xcfe3ff,size:1.2,sizeAttenuation:false,transparent:true,opacity:.8,fog:false})));}
+
+/* ---- environment map for metallic reflections ---- */
+{
+  const envScene=new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide})));
+  const panel=(c,x,y,z,w,h)=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));
+    m.position.set(x,y,z);m.lookAt(0,0,0);envScene.add(m);
+  };
+  panel(new THREE.Color(3.2,3.2,3.6),0,30,10,22,8);         // key softbox
+  panel(new THREE.Color(0,1.4,2),-30,10,-10,10,18);       // cyan strip
+  panel(new THREE.Color(1.8,1.1,.6),30,8,15,8,14);         // warm strip
+  panel(new THREE.Color(1.1,1.1,1.4),0,12,-35,26,6);        // back light
+  const pm=new THREE.PMREMGenerator(renderer);
+  scene.environment=pm.fromScene(envScene,.02).texture;
+  pm.dispose();
+}
+
+/* ---- lights ---- */
+scene.add(new THREE.HemisphereLight(0x9bb8ff,0x0a1030,.38));
+const sun=new THREE.DirectionalLight(0xfff4e6,1.15);
+sun.position.set(6,12,8);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.radius=3;
+Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:1,far:55});
+scene.add(sun);scene.add(sun.target);
+const rim=new THREE.PointLight(0x00e5ff,.35,30);rim.position.set(-7,7,-7);scene.add(rim);
+
+/* ---- floor ---- */
+const ARENA=40;
+const floor=new THREE.Mesh(new THREE.CircleGeometry(120,64),new THREE.MeshStandardMaterial({color:0x0b1226,roughness:.7,metalness:.3}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const arena=new THREE.Mesh(new THREE.CircleGeometry(ARENA,96),new THREE.MeshStandardMaterial({map:arenaTex,roughness:.6,metalness:.35}));
+arena.rotation.x=-Math.PI/2;arena.position.y=.01;arena.receiveShadow=true;scene.add(arena);
+const grid=new THREE.GridHelper(ARENA*2,ARENA,0x2a7fa0,0x24407a);grid.position.y=.02;
+grid.material.transparent=true;grid.material.opacity=.14;scene.add(grid);
+const ringMat=new THREE.MeshBasicMaterial({color:0x2a9fb5});
+const ring=new THREE.Mesh(new THREE.TorusGeometry(ARENA,.15,8,256),ringMat);
+ring.rotation.x=Math.PI/2;ring.position.y=.06;scene.add(ring);
+const ring2=new THREE.Mesh(new THREE.TorusGeometry(ARENA-.6,.04,8,256),new THREE.MeshBasicMaterial({color:0x4aa8ff,transparent:true,opacity:.28}));
+ring2.rotation.x=Math.PI/2;ring2.position.y=.05;scene.add(ring2);
+// glow pool that follows the robot
+const pool=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshBasicMaterial({map:glowTex,color:0x00b8ff,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false}));
+pool.rotation.x=-Math.PI/2;pool.position.y=.03;scene.add(pool);
+// pulsing ring under the robot
+const pulse=new THREE.Mesh(new THREE.RingGeometry(.95,1,64),new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:.3,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+pulse.rotation.x=-Math.PI/2;pulse.position.y=.04;scene.add(pulse);
+
+// decorative pillars outside the arena
+const pillars=[];
+for(let i=0;i<28;i++){
+  const a=i/28*Math.PI*2,h=3+(i%4)*1.6,rad=ARENA+6;
+  const g=new THREE.Group();g.position.set(Math.cos(a)*rad,0,Math.sin(a)*rad);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,h,1.2),new THREE.MeshStandardMaterial({color:0x1a2753,metalness:.5,roughness:.5,envMapIntensity:.5}));
+  b.position.y=h/2;b.castShadow=true;b.receiveShadow=true;g.add(b);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(1.26,.12,1.26),new THREE.MeshStandardMaterial({color:0x00e5ff,emissive:0x00e5ff,emissiveIntensity:.7}));
+  cap.position.y=h+.02;g.add(cap);
+  scene.add(g);pillars.push(cap);
+}
+// floating particles
+const motes=(()=>{const n=120,pos=new Float32Array(n*3),g=new THREE.BufferGeometry();
+ for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*100;pos[i*3+1]=Math.random()*14;pos[i*3+2]=(Math.random()-.5)*100}
+ g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const p=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:0x8fe3ff,size:.25,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false}));
+ scene.add(p);return p})();
+
+/* =========================================================
+   Building the robot
+   ========================================================= */
+const MAT={
+  body:()=>new THREE.MeshStandardMaterial({color:0xe8edf7,metalness:.55,roughness:.26,envMapIntensity:.6}),
+  dark:()=>new THREE.MeshStandardMaterial({color:0x1d2540,metalness:.8,roughness:.32,envMapIntensity:.6}),
+  joint:()=>new THREE.MeshStandardMaterial({color:0x8d99bd,metalness:.95,roughness:.22,envMapIntensity:.6}),
+  glow:()=>new THREE.MeshStandardMaterial({color:0x00e5ff,emissive:0x00e5ff,emissiveIntensity:1.1}),
+  visor:()=>new THREE.MeshStandardMaterial({color:0x04060d,metalness:1,roughness:.06})
+};
+const roleMats={body:[],dark:[],joint:[],glow:[],visor:[]};
+Object.keys(MAT).forEach(k=>{const f=MAT[k];MAT[k]=()=>{const m=f();roleMats[k].push(m);return m}});
+const glowSprites=[];
+const partMeshes={};            // partKey -> [meshes]
+function add(parent,geo,mat,key,pos=[0,0,0],rot){
+  const m=new THREE.Mesh(geo,mat);
+  m.position.set(...pos);if(rot)m.rotation.set(...rot);
+  m.castShadow=true;m.receiveShadow=true;
+  m.userData.part=key;
+  m.userData.e0=mat.emissive.getHex();m.userData.i0=mat.emissiveIntensity;
+  (partMeshes[key]=partMeshes[key]||[]).push(m);
+  parent.add(m);return m;
+}
+function pivot(parent,x,y,z){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
+function glow(parent,pos,size,color=0x00e5ff,op=.4){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op}));
+  s.position.set(...pos);s.scale.setScalar(size);parent.add(s);glowSprites.push(s);return s;
+}
+// beveled box (rounded edges catch light much better than sharp cubes)
+function RBox(w,h,d,r=.06){
+  r=Math.min(r,w/2-.002,h/2-.002,d/2-.002);
+  const W=w-2*r,H=h-2*r,D=d-2*r,s=new THREE.Shape();
+  s.moveTo(-W/2,-H/2);s.lineTo(W/2,-H/2);s.lineTo(W/2,H/2);s.lineTo(-W/2,H/2);s.lineTo(-W/2,-H/2);
+  const g=new THREE.ExtrudeGeometry(s,{depth:D,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:4,curveSegments:1});
+  g.translate(0,0,-D/2);return g;
+}
+const Box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const Cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,32);
+const Sph=r=>new THREE.SphereGeometry(r,32,20);
+
+const robot=new THREE.Group();scene.add(robot);
+const body=new THREE.Group();robot.add(body);
+
+// torso
+const torso=pivot(body,0,0,0);
+add(torso,RBox(1.5,1.3,.85,.12),MAT.body(),'torso',[0,2.4,0]);
+add(torso,RBox(1.1,.35,.7,.08),MAT.dark(),'hip',[0,1.7,0]);
+add(torso,RBox(.9,.9,.3,.07),MAT.dark(),'torso',[0,2.5,-.55]);
+add(torso,RBox(1.56,.14,.9,.05),MAT.joint(),'torso',[0,3.02,0]);
+for(let i=0;i<3;i++)add(torso,Box(.55,.03,.02),MAT.dark(),'torso',[0,1.95+i*.1,.43]);    // vents
+add(torso,Sph(.2),MAT.glow(),'core',[0,2.55,.44]);
+add(torso,new THREE.TorusGeometry(.3,.05,16,48),MAT.dark(),'core',[0,2.55,.43]);
+add(torso,new THREE.TorusGeometry(.38,.015,8,48),MAT.joint(),'core',[0,2.55,.42]);
+const coreGlow=glow(torso,[0,2.55,.55],1.1,0x00e5ff,.3);
+const coreLight=new THREE.PointLight(0x00e5ff,.5,4);coreLight.position.set(0,2.55,1);torso.add(coreLight);
+
+// head
+const head=pivot(body,0,3.2,0);
+add(head,Cyl(.15,.25),MAT.joint(),'neck',[0,.05,0]);
+add(head,RBox(1,.8,.85,.16),MAT.body(),'head',[0,.62,0]);
+add(head,RBox(.86,.44,.1,.04),MAT.visor(),'head',[0,.66,.44]);
+add(head,RBox(.2,.12,.05,.02),MAT.glow(),'eyes',[.21,.66,.5]);
+add(head,RBox(.2,.12,.05,.02),MAT.glow(),'eyes',[-.21,.66,.5]);
+glow(head,[.21,.66,.56],.32);glow(head,[-.21,.66,.56],.32);
+add(head,Cyl(.14,.2),MAT.dark(),'head',[.58,.62,0],[0,0,Math.PI/2]);
+add(head,Cyl(.14,.2),MAT.dark(),'head',[-.58,.62,0],[0,0,Math.PI/2]);
+add(head,Cyl(.03,.35),MAT.joint(),'antenna',[0,1.2,0]);
+add(head,Sph(.09),MAT.glow(),'antenna',[0,1.42,0]);
+const antGlow=glow(head,[0,1.42,0],.5,0x00e5ff,.5);
+
+// arm
+function makeArm(side){
+  const sh=pivot(body,side*.98,2.85,0);
+  add(sh,Sph(.26),MAT.joint(),'shoulder');
+  add(sh,new THREE.TorusGeometry(.27,.03,12,32),MAT.dark(),'shoulder',[0,0,0],[0,Math.PI/2,0]);
+  add(sh,Cyl(.14,.8),MAT.body(),'arm',[0,-.4,0]);
+  const el=pivot(sh,0,-.8,0);
+  add(el,Sph(.19),MAT.joint(),'elbow');
+  add(el,Cyl(.12,.7),MAT.dark(),'arm',[0,-.35,0]);
+  add(el,RBox(.26,.3,.24,.06),MAT.body(),'hand',[0,-.85,0]);
+  return {sh,el};
+}
+// leg
+function makeLeg(side){
+  const hp=pivot(body,side*.4,1.55,0);
+  add(hp,Sph(.22),MAT.joint(),'hip');
+  add(hp,RBox(.38,.75,.4,.08),MAT.body(),'thigh',[0,-.375,0]);
+  const kn=pivot(hp,0,-.75,0);
+  add(kn,Sph(.2),MAT.joint(),'knee');
+  add(kn,RBox(.3,.7,.32,.07),MAT.dark(),'shin',[0,-.35,0]);
+  add(kn,RBox(.42,.2,.7,.07),MAT.body(),'foot',[0,-.7,.12]);
+  return {hp,kn};
+}
+const armL=makeArm(1),armR=makeArm(-1),legL=makeLeg(1),legR=makeLeg(-1);
+
+// "explode" vectors
+const EXP=[
+  [head,new THREE.Vector3(0,1.1,0)],
+  [torso,new THREE.Vector3(0,.5,0)],
+  [armL.sh,new THREE.Vector3(1.4,.4,0)],[armR.sh,new THREE.Vector3(-1.4,.4,0)],
+  [legL.hp,new THREE.Vector3(1,0,0)],[legR.hp,new THREE.Vector3(-1,0,0)]
+].map(([g,v])=>({g,v,base:g.position.clone()}));
+
+// ---------- outfit (clothing attached to the joints) ----------
+const clothMat=new THREE.MeshStandardMaterial({color:0x3b5bdb,roughness:.85,metalness:.05});
+const accentMat=new THREE.MeshStandardMaterial({color:0xff9a1f,roughness:.8,metalness:.05});
+const slotObjs={};let capePivot=null;
+function dress(slot,parent,geo,mat,pos,rot){
+  const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);
+  m.castShadow=true;m.receiveShadow=true;parent.add(m);(slotObjs[slot]=slotObjs[slot]||[]).push(m);return m;
+}
+function clearSlot(slot){(slotObjs[slot]||[]).forEach(m=>{if(m.parent)m.parent.remove(m);if(m.geometry)m.geometry.dispose()});slotObjs[slot]=[]}
+const OUTFIT={
+  top:{
+    none(){},
+    vest(){
+      for(const sx of[-1,1])dress('top',torso,RBox(.5,1.22,.95,.1),clothMat,[sx*.6,2.4,0]);
+      dress('top',torso,RBox(1.62,1.22,.12,.06),clothMat,[0,2.4,-.5]);
+      dress('top',torso,new THREE.TorusGeometry(.34,.09,10,24),clothMat,[0,3.1,0],[Math.PI/2,0,0]);
+    },
+    jacket(){
+      OUTFIT.top.vest();
+      for(const a of[armL,armR]){dress('top',a.sh,Cyl(.19,.62),clothMat,[0,-.36,0]);dress('top',a.el,Cyl(.165,.5),clothMat,[0,-.3,0])}
+    }
+  },
+  bottom:{
+    none(){},
+    shorts(){
+      for(const l of[legL,legR])dress('bottom',l.hp,RBox(.46,.5,.48,.08),clothMat,[0,-.3,0]);
+      dress('bottom',torso,RBox(1.14,.1,.74,.04),accentMat,[0,1.87,0]);
+    },
+    pants(){
+      for(const l of[legL,legR]){dress('bottom',l.hp,RBox(.46,.72,.48,.08),clothMat,[0,-.38,0]);dress('bottom',l.kn,RBox(.37,.62,.4,.08),clothMat,[0,-.33,0])}
+      dress('bottom',torso,RBox(1.14,.1,.74,.04),accentMat,[0,1.87,0]);
+    }
+  },
+  head:{
+    none(){},
+    cap(){
+      const d=dress('head',head,new THREE.SphereGeometry(.52,28,14,0,Math.PI*2,0,Math.PI/2),accentMat,[0,.98,-.02]);d.scale.set(1,.62,.88);
+      dress('head',head,RBox(.82,.05,.5,.02),accentMat,[0,1.0,.6],[.12,0,0]);
+    },
+    headphones(){
+      dress('head',head,new THREE.TorusGeometry(.6,.05,10,32,Math.PI),accentMat,[0,.62,0]);
+      for(const sx of[-1,1])dress('head',head,Cyl(.17,.14),accentMat,[sx*.66,.62,0],[0,0,Math.PI/2]);
+    }
+  },
+  extra:{
+    none(){},
+    scarf(){
+      dress('extra',torso,new THREE.TorusGeometry(.27,.1,12,24),accentMat,[0,3.12,0],[Math.PI/2,0,0]);
+      dress('extra',torso,RBox(.2,.75,.06,.02),accentMat,[.18,2.78,.45]);
+    },
+    cape(){
+      capePivot=new THREE.Group();capePivot.position.set(0,3.0,-.5);body.add(capePivot);
+      (slotObjs.extra=slotObjs.extra||[]).push(capePivot);
+      const c=new THREE.Mesh(RBox(1.4,1.9,.06,.02),accentMat);c.position.set(0,-.95,-.05);c.castShadow=true;capePivot.add(c);
+    },
+    backpack(){dress('extra',body,RBox(.9,1.1,.4,.1),accentMat,[0,2.5,-.9])}
+  },
+  shoes:{
+    none(){},
+    sneakers(){for(const l of[legL,legR])dress('shoes',l.kn,RBox(.47,.25,.77,.08),accentMat,[0,-.7,.12])}
+  }
+};
+function buildOutfit(){
+  Object.keys(OUTFIT).forEach(clearSlot);capePivot=null;
+  Object.keys(OUTFIT).forEach(k=>(OUTFIT[k][skin[k]]||OUTFIT[k].none)());
+}
+
+// footstep ripples
+const steps=[];
+for(let i=0;i<10;i++){
+  const m=new THREE.Mesh(new THREE.RingGeometry(.14,.24,32),new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;m.position.y=.045;m.visible=false;scene.add(m);steps.push({m,life:9});
+}
+let stepIdx=0,lastStep=0;
+function spawnStep(side){
+  const s=steps[stepIdx++%steps.length];
+  s.m.position.set(robot.position.x+Math.cos(heading)*side*.4,robot.position.y+.045,robot.position.z-Math.sin(heading)*side*.4);
+  s.life=0;s.m.visible=true;
+}
+
+/* =========================================================
+   Sound effects (synthesized with Web Audio — no audio files)
+   ========================================================= */
+const SFX=(()=>{
+  let ctx=null,master=null,buf=null,muted=false;
+  const init=()=>{
+    if(ctx){if(ctx.state==='suspended')ctx.resume();return}
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    ctx=new AC();master=ctx.createGain();master.gain.value=.55;
+    const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);
+    buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+    const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  };
+  const ok=()=>ctx&&!muted&&ctx.state==='running';
+  const shape=(g,t,vol,att,dur)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur)};
+  function noise(dur,o={}){
+    if(!ok())return;
+    const {type='bandpass',f=800,f2=null,q=1,vol=.3,att=.005,delay=0}=o,t=ctx.currentTime+delay;
+    const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;
+    const fl=ctx.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);
+    if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    const g=ctx.createGain();shape(g,t,vol,att,dur);
+    s.connect(fl);fl.connect(g);g.connect(master);s.start(t,Math.random());s.stop(t+dur+.05);
+  }
+  function tone(f,dur,o={}){
+    if(!ok())return;
+    const {type='sine',f2=null,vol=.2,att=.005,delay=0}=o,t=ctx.currentTime+delay;
+    const os=ctx.createOscillator();os.type=type;os.frequency.setValueAtTime(f,t);
+    if(f2)os.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    const g=ctx.createGain();shape(g,t,vol,att,dur);
+    os.connect(g);g.connect(master);os.start(t);os.stop(t+dur+.05);
+  }
+  return{
+    init,
+    get muted(){return muted},
+    toggle(){muted=!muted;if(!muted)init();Music.sync();return muted},
+    step(sp){noise(.07,{f:sp?700:500,q:1.2,vol:sp?.22:.15});tone(sp?110:90,.08,{type:'triangle',f2:50,vol:.2});tone(2400,.02,{type:'square',vol:.025})},
+    jump(){tone(260,.28,{type:'triangle',f2:640,vol:.14});noise(.25,{f:500,f2:2000,vol:.1})},
+    land(v){const k=Math.min(1,v/12);tone(130,.22,{f2:45,vol:.15+.35*k});noise(.14,{type:'lowpass',f:900,vol:.1+.25*k});if(k>.3)tone(1800,.04,{type:'square',vol:.04})},
+    vault(){noise(.4,{f:300,f2:1800,q:.8,vol:.2});tone(180,.35,{type:'sawtooth',f2:420,vol:.05})},
+    dash(){noise(.25,{f:900,f2:300,vol:.12})},
+    act(n){
+      if(n==='wave'){tone(660,.1,{vol:.14});tone(880,.14,{delay:.1,vol:.14});tone(1100,.2,{delay:.22,vol:.1})}
+      else if(n==='spin'){tone(180,.7,{type:'sawtooth',f2:520,vol:.05});tone(520,.6,{type:'sawtooth',f2:200,vol:.05,delay:.7});noise(1.3,{f:400,f2:2200,vol:.1})}
+    },
+    beat(i){
+      if(i%2===0)tone(160,.18,{f2:45,vol:.4});else noise(.08,{type:'highpass',f:6000,vol:.1});
+      tone([330,392,440,494,587][(i*3)%5],.2,{type:'triangle',vol:.09});
+    },
+    servo(on){
+      tone(on?120:300,.5,{type:'sawtooth',f2:on?340:110,vol:.05});
+      noise(.5,{f:on?500:1500,f2:on?1800:500,q:2,vol:.07});
+      tone(900,.03,{type:'square',vol:.04,delay:.45});
+    },
+    tick(){tone(900,.03,{type:'square',vol:.035})}
+  };
+})();
+let danceBeat=-1,wasSprint=false;
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>SFX.init(),{passive:true}));
+
+/* ---------- dance song: the dance lasts as long as the track, locked to its detected beat ---------- */
+const DST={};   // smoothed dance pose state
+async function detectBeat(buf){
+  const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const ab=await new OC(1,1,44100).decodeAudioData(buf);
+  const sr=ab.sampleRate,ch=ab.getChannelData(0),fps=200,hop=Math.floor(sr/fps),n=Math.floor(ch.length/hop);
+  const en=new Float32Array(n);let lp=0;const al=2*Math.PI*250/sr;   // low-pass ~250 Hz: kick / bass energy
+  for(let f=0;f<n;f++){let sum=0;for(let i=0;i<hop;i++){lp+=al*(ch[f*hop+i]-lp);sum+=lp*lp}en[f]=Math.sqrt(sum/hop)}
+  const on0=new Float32Array(n);
+  for(let f=1;f<n;f++){const d=en[f]-en[f-1];on0[f]=d>0?d:0}
+  const on=new Float32Array(n);
+  for(let f=1;f<n-1;f++)on[f]=(on0[f-1]+2*on0[f]+on0[f+1])/4;
+  // coarse tempo: autocorrelation of the onset curve, with a soft preference around 130 BPM
+  let bestL=0,bestS=-1;
+  for(let L=Math.floor(fps*60/180);L<=Math.ceil(fps*60/75);L++){
+    let sc=0;for(let i=0;i<n-L;i++)sc+=on[i]*on[i+L];sc/=(n-L);
+    const bpm=fps*60/L,w=Math.exp(-Math.pow(Math.log2(bpm/130),2)/(2*.4*.4));
+    if(sc*w>bestS){bestS=sc*w;bestL=L}
+  }
+  // fine tempo + beat phase: scan fractional periods and offsets
+  let bestP=bestL,bestO=0,best=-1;
+  for(let P=bestL*.97;P<=bestL*1.03;P+=.05){
+    for(let o=0;o<P;o++){
+      let sc=0,c=0;for(let t=o;t<n-1;t+=P){sc+=on[Math.round(t)];c++}
+      sc/=c;if(sc>best){best=sc;bestP=P;bestO=o}
+    }
+  }
+  return{bpm:fps*60/bestP,offset:bestO/fps};
+}
+const Music=(()=>{
+  const a=new Audio();a.preload='auto';
+  let dur=0,ready=false,on=false,label='',bpm=0,offset=0,token=0;
+  function ui(){
+    const el=document.getElementById('cSong');if(!el)return;
+    el.textContent=ready?`${label} · ${Math.floor(dur/60)}:${String(Math.floor(dur%60)).padStart(2,'0')}${bpm?' · ≈'+Math.round(bpm)+' BPM':''} — the dance lasts as long as the song`:'No song loaded. Put dance.mp3 next to index.html, or choose a file.';
+  }
+  a.addEventListener('loadedmetadata',()=>{if(isFinite(a.duration)&&a.duration>0){dur=a.duration;ready=true;ui()}});
+  a.addEventListener('error',()=>{ready=false;dur=0;ui()});
+  return{
+    get ready(){return ready},get on(){return on},get dur(){return dur},get bpm(){return bpm},get offset(){return offset},get time(){return a.currentTime},
+    setSrc(src,name){
+      ready=false;dur=0;bpm=0;offset=0;label=name;a.src=src;a.load();ui();
+      const my=++token;
+      fetch(src).then(r=>r.arrayBuffer()).then(detectBeat).then(r=>{if(my===token){bpm=r.bpm;offset=r.offset;ui()}}).catch(()=>{});
+    },
+    start(){if(!ready)return;a.currentTime=0;a.muted=SFX.muted;on=true;const r=a.play();if(r&&r.catch)r.catch(()=>{on=false})},
+    stop(){if(on){a.pause();on=false}},
+    sync(){a.muted=SFX.muted},
+    ui
+  };
+})();
+const danceLen=()=>Music.ready?Music.dur:6;
+Music.setSrc('dance.mp3','dance.mp3');
+
+/* =========================================================
+   Parkour course (axis-aligned box colliders)
+   ========================================================= */
+const OBS=[];
+const obsMat=new THREE.MeshStandardMaterial({color:0x27376a,metalness:.3,roughness:.6,envMapIntensity:.5});
+const topMat=new THREE.MeshStandardMaterial({color:0x3a5796,metalness:.3,roughness:.5,envMapIntensity:.5});
+const edgeMat=new THREE.LineBasicMaterial({color:0x4fb6d6,transparent:true,opacity:.4});
+function block(cx,cz,w,d,h){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[obsMat,obsMat,topMat,obsMat,obsMat,obsMat]);
+  m.position.set(cx,h/2,cz);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat));
+  OBS.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,h});
+}
+function zoneLabel(text,x,y,z){
+  const t=canvasTex(512,96,(g,w,h)=>{g.font='600 40px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(159,220,255,.9)';g.fillText(text,w/2,h/2)},true);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,opacity:.8}));
+  sp.position.set(x,y,z);sp.scale.set(8,1.5,1);scene.add(sp);
+}
+// start-area practice blocks
+block(7,6,3,3,.5);block(-7,8,3,3,1.0);
+// zone 1: stairs + sprint gap
+for(let i=0;i<6;i++)block(-12,-10.6-i*1.2,5,1.2,.4*(i+1));
+block(-12,-19.7,5,5,2.4);block(-12,-29.2,5,5,2.4);
+zoneLabel('STAIRS + SPRINT GAP',-12,4.6,-9);
+// zone 2: box climb
+[1.0,1.8,2.6,3.4].forEach((h,i)=>block(0,-12-i*3.5,3,3,h));
+block(0,-30,6,6,2.0);
+zoneLabel('BOX CLIMB',0,5.6,-9);
+// zone 3: vault walls (sprint into them)
+[-10,-14,-18].forEach(z=>block(12,z,5,.6,.9));
+block(12,-22,5,.6,1.9);block(12,-26,5,5,1.0);
+zoneLabel('SPRINT + VAULT',12,4.2,-8);
+// zone 4: sprint hop
+[[24,-10,1.2],[28,-14,1.7],[24,-18,2.2],[28,-22,2.7]].forEach(([x,z,h])=>block(x,z,2.2,2.2,h));
+zoneLabel('SPRINT HOP',26,5,-8);
+
+/* =========================================================
+   Motion + physics
+   ========================================================= */
+const G=22,STEP=.5,RAD=.38;
+const ACTIONS={wave:2.6,dance:6,spin:1.4};
+let act=null,actT=0,phase=0,amp=0,heading=0,time=0,exploded=false,exK=0,auto=false,autoT=0;
+let vy=0,grounded=true,landT=0,landV=0,vaulting=false,airK=0,sprint=false,sprintK=0;
+const held={f:false,b:false,l:false,r:false};
+const spr={key:false,btn:false};
+const joy={x:0,y:0};
+const AUTO_DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const env=(u,e=.15)=>clamp(Math.min(u/e,(1-u)/e),0,1);
+
+function groundAt(x,z){
+  let h=0;
+  for(const o of OBS)if(o.h>h&&x>o.x0-RAD&&x<o.x1+RAD&&z>o.z0-RAD&&z<o.z1+RAD)h=o.h;
+  return h;
+}
+function startAct(n){if(!grounded)return;if(act&&act!=='wave'&&act!=='dance')return;act=n;actT=0;danceBeat=-1;SFX.act(n);if(n==='dance'){for(const k in DST)delete DST[k];Music.start()}}
+function doJump(){
+  if(!grounded)return;
+  if(act==='wave'||act==='dance'||act==='spin'){act=null;body.rotation.set(0,0,0)}
+  vy=sprint?11:8.5;grounded=false;vaulting=false;SFX.jump();
+}
+
+// camera
+let az=.45,el=.32,dist=13;
+const camTarget=new THREE.Vector3(0,2,0);
+let mx=0,my=0;
+
+/* =========================================================
+   Egyptian street-dance (mahraganat style) choreography
+   Every move is driven by the beat clock (b = beats since the first detected beat)
+   ========================================================= */
+let _sm=1,_e=1;
+const dv=(k,v)=>{const p=DST[k]===undefined?v:DST[k];return DST[k]=p+(v-p)*_sm};
+const dr=(o,k,v)=>{const x=dv(o.id+'r'+k,v),b=o.rotation[k];o.rotation[k]=b+(x-b)*_e};
+const dp=(o,k,v)=>{const x=dv(o.id+'p'+k,v),b=o.position[k];o.position[k]=b+(x-b)*_e};
+/* ---- taqib: dropping to the floor and rising again (studied from the reference video) ----
+   sequence per 8 beats: one-leg hop -> deep squat -> down on one knee (arm chops) -> wide side lunge ->
+   switch lunge to the other side -> rise -> stand on one leg with the other kicked out to the side.
+   Leg angles are [hip.x, hip.z, knee.x]; arms are [shoulder.x, shoulder.z, elbow.x, elbow.z].
+   Forward kinematics keeps the planted foot on the floor while the body drops. */
+function legFK(L){
+  const[a,b,f]=L,sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b),sp=Math.sin(f),cp=Math.cos(f);
+  return{x:.75*sb+.7*cp*sb,y:-.75*cb*ca+.7*(-cp*cb*ca+sp*sa),z:-.75*cb*sa+.7*(-cp*cb*sa-sp*ca)};
+}
+const KNEEL_L=[.2,.1,1.75],FRONT_R=[-1.4,-.15,1.5];
+const TAQ=[
+  {t:0,L:[-1.2,.1,1.6],R:[0,0,0],w:1,ew:0,hop:.12,A:[-1.0,.3,-1.2,0],B:[-.6,-.4,-1.0,0],ry:.25,rz:.05,hrx:0},
+  {t:1,L:[-1.3,.35,2.4],R:[-1.3,-.35,2.4],w:.5,ew:0,hop:0,A:[-.5,.6,-1.3,0],B:[-.5,-.6,-1.3,0],ry:0,rz:0,hrx:.25},
+  {t:2,L:KNEEL_L,R:FRONT_R,w:1,ew:0,hop:0,A:[-.2,.9,-.3,0],B:[-1.6,-.2,-.5,0],ry:-.3,rz:.1,hrx:.2},
+  {t:3,L:KNEEL_L,R:FRONT_R,w:1,ew:0,hop:0,A:[-1.5,.2,-.5,0],B:[-.2,-.9,-.3,0],ry:.35,rz:-.1,hrx:.2},
+  {t:4,L:[-.8,.4,1.6],R:[0,-.75,0],w:0,ew:.35,hop:0,A:[-1.2,.5,-1.0,-.5],B:[0,-1.7,-.2,0],ry:.2,rz:.2,hrx:.1},
+  {t:5,L:[0,.75,0],R:[-.8,-.4,1.6],w:1,ew:.35,hop:0,A:[0,1.7,-.2,0],B:[-1.2,-.5,-1.0,.5],ry:-.2,rz:-.2,hrx:.1},
+  {t:6,L:[-.35,.15,.7],R:[-.35,-.15,.7],w:.5,ew:0,hop:.22,A:[-1.0,.4,-1.0,0],B:[-1.0,-.4,-1.0,0],ry:0,rz:0,hrx:0},
+  {t:7,L:[-.1,.95,.2],R:[0,0,0],w:1,ew:0,hop:0,A:[0,2.0,-.3,0],B:[-.3,-1.5,-.6,0],ry:.15,rz:-.12,hrx:-.1},
+  {t:8,L:[-1.2,.1,1.6],R:[0,0,0],w:1,ew:0,hop:.12,A:[-1.0,.3,-1.2,0],B:[-.6,-.4,-1.0,0],ry:.25,rz:.05,hrx:0}
+];
+const mirrorKey=k=>({t:k.t,L:[k.R[0],-k.R[1],k.R[2]],R:[k.L[0],-k.L[1],k.L[2]],w:1-k.w,ew:k.ew,hop:k.hop,
+  A:[k.B[0],-k.B[1],k.B[2],-k.B[3]],B:[k.A[0],-k.A[1],k.A[2],-k.A[3]],ry:-k.ry,rz:-k.rz,hrx:k.hrx});
+const TAQ_M=TAQ.map(mirrorKey);
+const lerpA=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
+const DANCE_SEQ=['pump','taqib','qass','taqib','overhead','taqib','clap','point'];
+const cs=x=>Math.pow(.5+.5*Math.sin(x),2);   // sharp 0..1 snap, 1 per cycle
+function danceStep(dt,e,D){
+  _sm=1-Math.exp(-dt*18);_e=e;
+  const PI=Math.PI,bpm=Music.bpm||134;
+  const tm=Music.on?Music.time:actT;
+  let b=(tm-(Music.on?Music.offset:0))*bpm/60;
+  if(b<0)b+=4*Math.ceil(-b/4);
+  const remain=(D-actT)*bpm/60;
+  const bt=Math.floor(b);
+  if(!Music.on&&bt!==danceBeat){danceBeat=bt;SFX.beat(bt)}
+  const move=remain<8?'finale':DANCE_SEQ[Math.floor(b/8)%DANCE_SEQ.length];
+
+  const pulse=Math.pow(.5+.5*Math.cos(2*PI*b),2);       // 1 on every beat
+  const sw=Math.sin(PI*b),sw2=Math.sin(PI*b/2),fast=Math.sin(4*PI*b),q=Math.sin(2*PI*b);
+  const kl=Math.max(0,sw),kr=Math.max(0,-sw);
+  // groove shared by every move: knees dip on the beat, head nods
+  const k=pulse*.4;
+  let byP=-pulse*.2,bxP=0,bRX=0,bRY=0,bRZ=sw*.08,tRZ=0,tRY=0,hRX=pulse*.15,hRY=0,hRZ=0;
+  let LHx=-k,RHx=-k,LHz=0,RHz=0,LKx=2*k,RKx=2*k;
+  let ALx=0,ARx=0,ALz=.12,ARz=-.12,ELx=-.2,ERx=-.2,ELz=0,ERz=0;
+  let spinY=null,bzP=0;
+
+  if(move==='pump'){                        // fists pumping, chest shimmy
+    ALx=-1.0+sw*.7;ARx=-1.0-sw*.7;ELx=ERx=-1.4;ALz=.25;ARz=-.25;
+    tRZ=fast*.09;bRZ=sw*.1;bRY=sw*.15;hRZ=-fast*.06;
+  }else if(move==='overhead'){              // hands up in the air, swaying, waving
+    ALz=2.45+sw2*.35;ARz=-2.45+sw2*.35;ELz=fast*.5;ERz=-fast*.5;
+    bRZ=sw2*.18;bxP=sw2*.3;hRZ=-sw2*.15;byP=-pulse*.14;
+  }else if(move==='kick'){                  // side kicks, arms swinging opposite
+    LHx=-.2-.9*kl;LHz=.45*kl;LKx=.4+1.0*kl;
+    RHx=-.2-.9*kr;RHz=-.45*kr;RKx=.4+1.0*kr;
+    ALx=-sw*.9;ARx=sw*.9;ALz=.45;ARz=-.45;ELx=ERx=-.9;
+    bRY=-sw*.3;bRZ=sw*.1;byP=-pulse*.1;
+  }else if(move==='point'){                 // one arm points to the sky, other hand on the hip, hip twist
+    ARz=-(2.2+pulse*.4);ALz=.95;ELz=-1.5;ALx=.2;
+    bRY=sw*.45;bRZ=q*.06;tRY=-sw*.3;hRY=-sw*.25;
+  }else if(move==='taqib'){
+    const mir=(Math.floor(b/8)%4)>=2,KF=mir?TAQ_M:TAQ,t=b%8;
+    let i=0;while(i<KF.length-2&&t>=KF[i+1].t)i++;
+    const k0=KF[i],k1=KF[i+1],u0=clamp((t-k0.t)/(k1.t-k0.t),0,1),u=u0*u0*(3-2*u0);
+    const L=lerpA(k0.L,k1.L,u),R=lerpA(k0.R,k1.R,u),A=lerpA(k0.A,k1.A,u),B=lerpA(k0.B,k1.B,u);
+    const w=k0.w+(k1.w-k0.w)*u,ew=k0.ew+(k1.ew-k0.ew)*u,hop=(k0.hop+(k1.hop-k0.hop)*u)*Math.sin(PI*u0);
+    const fl=legFK(L),fr=legFK(R);
+    byP=-1.45-((1-w)*fl.y+w*fr.y)+hop-pulse*.04;
+    bzP=-((1-w)*fl.z+w*fr.z);
+    bxP=(1-w)*(ew-fl.x)+w*(-ew-fr.x);
+    LHx=L[0];LHz=L[1];LKx=L[2];RHx=R[0];RHz=R[1];RKx=R[2];
+    ALx=A[0];ALz=A[1];ELx=A[2];ELz=A[3];ARx=B[0];ARz=B[1];ERx=B[2];ERz=B[3];
+    bRY=k0.ry+(k1.ry-k0.ry)*u;bRZ=k0.rz+(k1.rz-k0.rz)*u;
+    hRX=(k0.hrx+(k1.hrx-k0.hrx)*u)+pulse*.1;hRY=-bRY*.5;
+  }else if(move==='qass'){                  // qass: hand "cutting" the air across the body, then shaping circles
+    if(b%8<4){
+      ALx=ARx=-1.3;ALz=.35;ARz=-.35;ELx=ERx=-.4;
+      ELz=.6-2.0*cs(4*PI*b+PI);ERz=-.6+2.0*cs(4*PI*b);
+      bRZ=sw*.1;bRY=sw*.35;tRY=-sw*.2;hRY=sw*.2;
+    }else{
+      ALx=-1.2+.55*Math.sin(PI*b);ALz=.45+.5*Math.cos(PI*b);
+      ARx=-1.2+.55*Math.sin(PI*b+PI);ARz=-.45-.5*Math.cos(PI*b+PI);
+      ELx=ERx=-.9;bRY=sw*.25;bRZ=sw2*.1;hRZ=-sw*.12;
+    }
+  }else if(move==='clap'){                  // clap on the beat + stomp
+    ALx=ARx=-1.45;ALz=-(.2+.4*pulse);ARz=.2+.4*pulse;ELx=ERx=-.5;
+    LHx=-.7*kl;LKx=1.2*kl;RHx=-.7*kr;RKx=1.2*kr;
+    hRX=.3*pulse;byP=-pulse*.25;
+  }else{                                    // finale: spin, then freeze in a victory pose
+    const fp=clamp(8-remain,0,8),u=clamp(fp/4,0,1);
+    if(u<1){
+      spinY=(ease(u)*2*PI)%(2*PI);
+      ALz=1.5;ARz=-1.5;ELz=fast*.3;ERz=-fast*.3;
+      byP=Math.sin(PI*u)*.35-pulse*.1*(1-u);LHx=RHx=-.15;LKx=RKx=.3;
+    }else{
+      spinY=0;ALz=2.5;ARz=-2.5;ELz=fast*.25;ERz=-fast*.25;
+      LHx=-.5;LKx=.9;RHx=-.1;RKx=.2;hRX=-.2;bRZ=.1;byP=-.05;
+    }
+  }
+
+  dp(body,'y',byP);dp(body,'x',bxP);dp(body,'z',bzP);
+  dr(body,'x',bRX);dr(body,'z',bRZ);
+  if(spinY!==null){body.rotation.y=spinY;DST[body.id+'ry']=spinY}else dr(body,'y',bRY);
+  dr(torso,'z',tRZ);dr(torso,'y',tRY);
+  dr(head,'x',hRX);dr(head,'y',hRY);dr(head,'z',hRZ);
+  dr(legL.hp,'x',LHx);dr(legL.hp,'z',LHz);dr(legL.kn,'x',LKx);
+  dr(legR.hp,'x',RHx);dr(legR.hp,'z',RHz);dr(legR.kn,'x',RKx);
+  dr(armL.sh,'x',ALx);dr(armL.sh,'z',ALz);dr(armR.sh,'x',ARx);dr(armR.sh,'z',ARz);
+  dr(armL.el,'x',ELx);dr(armL.el,'z',ELz);dr(armR.el,'x',ERx);dr(armR.el,'z',ERz);
+}
+
+function update(dt){
+  time+=dt;
+  const spd=+$('#spd').value,P=robot.position;
+  // combined input: joystick (analog) + keyboard
+  const jm=Math.hypot(joy.x,joy.y),jd=jm<.14?0:1;
+  mx=(held.r?1:0)-(held.l?1:0)+joy.x*jd;
+  my=(held.f?1:0)-(held.b?1:0)-joy.y*jd;
+  let mag=Math.min(1,Math.hypot(mx,my)),dx=0,dz=0;
+  if(mag>0){
+    const fx=-Math.sin(az),fz=-Math.cos(az),rx=Math.cos(az),rz=-Math.sin(az);
+    dx=fx*my+rx*mx;dz=fz*my+rz*mx;
+  }else if(auto){
+    autoT+=dt;const d=AUTO_DIRS[Math.floor(autoT/1.8)%4];dx=d[0];dz=d[1];mag=1;
+  }
+  const len=Math.hypot(dx,dz);
+  let moving=len>0;
+  sprint=moving&&(spr.key||spr.btn);
+  if(sprint&&!wasSprint)SFX.dash();wasSprint=sprint;
+  sprintK+=((sprint?1:0)-sprintK)*Math.min(1,dt*6);
+  if(moving){dx/=len;dz/=len;
+    if(act==='wave'||act==='dance')act=null;
+    const target=Math.atan2(dx,dz);
+    let diff=Math.atan2(Math.sin(target-heading),Math.cos(target-heading));
+    heading+=diff*Math.min(1,dt*9);
+    if(Math.abs(diff)<1.3){
+      const v=spd*1.1*Math.max(.35,mag)*(1+.85*sprintK)*dt;
+      const nx=P.x+dx*v,nz=P.z+dz*v,h=groundAt(nx,nz);
+      if(h-P.y<=STEP){P.x=nx;P.z=nz}
+      else{
+        // blocked: slide along the obstacle, or vault / climb it while sprinting
+        if(groundAt(nx,P.z)-P.y<=STEP)P.x=nx;
+        else if(groundAt(P.x,nz)-P.y<=STEP)P.z=nz;
+        const need=h-P.y;
+        if(sprint&&grounded&&need<=2.1){vy=Math.sqrt(2*G*(need+.4));grounded=false;vaulting=true;SFX.vault()}
+      }
+    }else moving=false;
+  }
+  const r=Math.hypot(P.x,P.z);
+  if(r>ARENA-1){const k=(ARENA-1)/r;P.x*=k;P.z*=k}
+
+  // vertical physics
+  const gh=groundAt(P.x,P.z);
+  if(grounded){
+    if(gh>P.y)P.y=Math.min(gh,P.y+14*dt);
+    else if(gh<P.y-.001){if(P.y-gh>.15){grounded=false;vy=0;vaulting=false}else P.y=gh}
+  }
+  if(!grounded){
+    vy-=G*dt;P.y+=vy*dt;
+    if(P.y<gh){P.y=gh;if(vy<0){landV=-vy;landT=.22;SFX.land(landV)}vy=0;grounded=true;vaulting=false}
+  }
+  landT=Math.max(0,landT-dt);
+  robot.rotation.y=heading;
+
+  amp+=(((moving&&grounded)?clamp(.45+.55*mag,0,1):0)-amp)*Math.min(1,dt*7);
+  phase+=dt*(2.5+spd*1.7)*(.2+.8*amp)*(1+.55*sprintK)*(moving||amp>.05?1:0);
+
+  // --- base pose (walk / sprint / idle) ---
+  const A=amp,p=phase,S=sprintK;
+  body.position.set(0,Math.abs(Math.cos(p))*(.09+.05*S)*A,0);
+  body.rotation.set(A*(.08+.2*S),0,0);
+  torso.rotation.set(0,0,0);
+  legL.hp.rotation.set(-Math.sin(p)*(.7+.25*S)*A,0,0);
+  legR.hp.rotation.set(Math.sin(p)*(.7+.25*S)*A,0,0);
+  legL.kn.rotation.set(Math.max(0,Math.cos(p))*(.9+.4*S)*A,0,0);
+  legR.kn.rotation.set(Math.max(0,-Math.cos(p))*(.9+.4*S)*A,0,0);
+  const idle=1-A,br=Math.sin(time*2)*.03*idle;
+  armL.sh.rotation.set(Math.sin(p)*(.6+.4*S)*A,0,.06+br*2);
+  armR.sh.rotation.set(-Math.sin(p)*(.6+.4*S)*A,0,-.06-br*2);
+  armL.el.rotation.set(-.2-(.4+.5*S)*A,0,0);
+  armR.el.rotation.set(-.2-(.4+.5*S)*A,0,0);
+  head.rotation.set(0,Math.sin(time*.8)*.3*idle,0);
+  head.position.y=3.2+br;
+  if(capePivot)capePivot.rotation.x=.08+.45*amp+.3*sprintK+.5*airK+Math.sin(time*3)*.05*(.3+amp);
+
+  // --- airborne pose (jump / vault) ---
+  airK+=((grounded?0:1)-airK)*Math.min(1,dt*12);
+  if(airK>.01){
+    const k=airK,lp=(o,key,t)=>{o.rotation[key]+=(t-o.rotation[key])*k};
+    if(vaulting){
+      lp(legL.hp,'x',-1.1);lp(legL.kn,'x',1.3);lp(legR.hp,'x',-.3);lp(legR.kn,'x',.9);
+      lp(armL.sh,'x',-1.9);lp(armR.sh,'x',-1.9);lp(armL.sh,'z',.2);lp(armR.sh,'z',-.2);
+      lp(armL.el,'x',-.2);lp(armR.el,'x',-.2);lp(body,'x',.3);
+    }else{
+      lp(legL.hp,'x',-.7);lp(legL.kn,'x',1.1);lp(legR.hp,'x',-.15);lp(legR.kn,'x',.4);
+      lp(armL.sh,'x',-.3);lp(armR.sh,'x',-.3);lp(armL.sh,'z',1.1);lp(armR.sh,'z',-1.1);
+      lp(armL.el,'x',-.3);lp(armR.el,'x',-.3);lp(body,'x',.08);
+    }
+  }
+  // landing crouch
+  if(landT>0){
+    const c=(landT/.22)*Math.min(1,landV/9);
+    body.position.y-=.25*c;
+    legL.hp.rotation.x-=c;legR.hp.rotation.x-=c;
+    legL.kn.rotation.x+=c*1.9;legR.kn.rotation.x+=c*1.9;
+  }
+
+  // --- special moves ---
+  if(act){
+    actT+=dt;const D=act==='dance'?danceLen():ACTIONS[act],u=clamp(actT/D,0,1);
+    if(act==='wave'){
+      const e=env(u,.12);
+      armR.sh.rotation.set(0,0,-2.5*e);
+      armR.el.rotation.set(0,0,-Math.sin(actT*12)*.5*e-.4*e);
+      head.rotation.y=.3*e;
+      if(u>=1)act=null;
+    }else if(act==='dance'){
+      const e=clamp(Math.min(actT/.4,(D-actT)/.4),0,1);
+      danceStep(dt,e,D);
+      if(u>=1)act=null;
+    }else if(act==='spin'){
+      body.rotation.y=ease(u)*Math.PI*2;
+      body.position.y=Math.sin(Math.PI*u)*.35;
+      const a=1.4*env(u,.2);
+      armL.sh.rotation.set(0,0,a);armR.sh.rotation.set(0,0,-a);
+      if(u>=1){act=null;body.rotation.y=0}
+    }
+  }
+
+  if(act!=='dance')Music.stop();
+
+  // --- explode ---
+  exK+=((exploded?1:0)-exK)*Math.min(1,dt*5);
+  EXP.forEach(o=>o.g.position.copy(o.base).addScaledVector(o.v,exK));
+
+  // --- ambient effects (kept subtle) ---
+  const pls=.5+.5*Math.sin(time*2.4);
+  coreGlow.material.opacity=.2+.14*pls;coreLight.intensity=.35+.25*pls;
+  antGlow.material.opacity=.3+.3*Math.abs(Math.sin(time*3));
+  pillars.forEach((c,i)=>c.material.emissiveIntensity=.55+.3*Math.sin(time*1.5+i));
+  pool.position.x=P.x;pool.position.z=P.z;
+  pulse.position.set(P.x,P.y+.04,P.z);
+  const ps=1.1+.35*((time*.7)%1);pulse.scale.setScalar(ps);pulse.material.opacity=.26*(1-((time*.7)%1));
+  motes.rotation.y+=dt*.02;
+  if(amp>.5&&grounded){const k=Math.floor(phase/Math.PI);if(k!==lastStep){lastStep=k;spawnStep(k%2?1:-1);SFX.step(sprint)}}
+  steps.forEach(s=>{if(s.life<.8){s.life+=dt;const u=s.life/.8;s.m.scale.setScalar(1+u*3);s.m.material.opacity=.35*(1-u);if(u>=1)s.m.visible=false}});
+
+  // status
+  let st='Idle';
+  if(!grounded)st=vaulting?'Vaulting':'Airborne';
+  else if(act)st={wave:'Waving',dance:'Dancing',spin:'Spinning'}[act];
+  else if(moving){
+    const n=[];if(my>.4)n.push('Forward');if(my<-.4)n.push('Back');if(mx<-.4)n.push('Left');if(mx>.4)n.push('Right');
+    st=(sprint?'Sprinting':'Walking')+(n.length?' '+n.join(' + '):(auto?' (auto demo)':''));
+  }
+  $('#status').textContent='Status: '+st+(exploded?' • Exploded view':'');
+}
+
+/* minimap */
+const mm=$('#mm'),mctx=mm.getContext('2d');
+function drawMini(){
+  const s=mm.width,k=s/(ARENA*2+2),c=s/2,P=robot.position;
+  mctx.clearRect(0,0,s,s);
+  mctx.fillStyle='rgba(10,20,45,.7)';mctx.beginPath();mctx.arc(c,c,c-1,0,7);mctx.fill();
+  mctx.strokeStyle='rgba(0,229,255,.45)';mctx.lineWidth=1.5;mctx.stroke();
+  mctx.fillStyle='rgba(120,170,230,.55)';
+  OBS.forEach(o=>mctx.fillRect(c+o.x0*k,c+o.z0*k,Math.max(1.5,(o.x1-o.x0)*k),Math.max(1.5,(o.z1-o.z0)*k)));
+  mctx.save();mctx.translate(c+P.x*k,c+P.z*k);mctx.rotate(-heading);
+  mctx.fillStyle='#ff9a1f';mctx.beginPath();mctx.moveTo(0,6);mctx.lineTo(-4,-4);mctx.lineTo(4,-4);mctx.closePath();mctx.fill();
+  mctx.restore();
+}
+
+/* camera + mouse orbit */
+function updateCamera(dt){
+  const t=robot.position.clone();t.y+=2+(exploded?.3:0);
+  camTarget.lerp(t,Math.min(1,dt*4));
+  camera.position.set(
+    camTarget.x+Math.sin(az)*Math.cos(el)*dist,
+    camTarget.y+Math.sin(el)*dist,
+    camTarget.z+Math.cos(az)*Math.cos(el)*dist);
+  camera.lookAt(camTarget);
+  sky.position.copy(camera.position);
+  sun.position.set(robot.position.x+6,12,robot.position.z+8);sun.target.position.copy(robot.position);
+}
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+  az-=dx*.006;el=clamp(el+dy*.005,.05,1.45);
+});
+canvas.addEventListener('pointerup',e=>{
+  if(drag&&drag.m<6)pick(e);
+  drag=null;
+});
+canvas.addEventListener('wheel',e=>{e.preventDefault();dist=clamp(dist+e.deltaY*.01,5,34)},{passive:false});
+
+/* part picking */
+const ray=new THREE.Raycaster();let selected=null;
+function pick(e){
+  const b=canvas.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1),camera);
+  const meshes=Object.values(partMeshes).flat();
+  const hit=ray.intersectObjects(meshes,false)[0];
+  select(hit?hit.object.userData.part:null);
+}
+function select(key){
+  if(selected)partMeshes[selected].forEach(m=>{m.material.emissive.setHex(m.userData.e0);m.material.emissiveIntensity=m.userData.i0});
+  selected=key;
+  if(!key){$('#iName').textContent='Click any part';$('#iTag').textContent='Interactive';$('#iDesc').textContent='Click any part of the robot. It will glow orange and its description will appear here.';return}
+  partMeshes[key].forEach(m=>{m.material.emissive.setHex(0xff9a1f);m.material.emissiveIntensity=.9});
+  const P=PARTS[key];
+  $('#iName').textContent=P.n;$('#iTag').textContent=P.t;$('#iDesc').textContent=P.d;
+}
+
+/* part cards */
+const grid2=$('#partsGrid');
+Object.entries(PARTS).forEach(([k,P])=>{
+  const c=document.createElement('div');c.className='card click';
+  c.innerHTML=`<h4>${P.n}</h4><div class="tag">${P.t}</div><p>${P.d}</p>`;
+  c.onclick=()=>{select(k);window.scrollTo({top:0,behavior:'smooth'})};
+  grid2.appendChild(c);
+});
+
+/* virtual joystick */
+const joyEl=$('#joy'),knob=$('#knob');let joyId=null;
+function joyMove(e){
+  const b=joyEl.getBoundingClientRect();
+  let dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2);
+  const R=b.width/2-knob.offsetWidth/2+6,l=Math.hypot(dx,dy);
+  if(l>R){dx*=R/l;dy*=R/l}
+  knob.style.transform=`translate(${dx}px,${dy}px)`;
+  joy.x=dx/R;joy.y=dy/R;
+}
+function joyEnd(){
+  joyId=null;joy.x=joy.y=0;
+  knob.classList.remove('drag');knob.style.transform='translate(0,0)';
+}
+joyEl.addEventListener('pointerdown',e=>{
+  e.preventDefault();joyId=e.pointerId;joyEl.setPointerCapture(e.pointerId);
+  knob.classList.add('drag');auto=false;$('#bAuto').classList.remove('on');joyMove(e);
+});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joyEl.addEventListener(ev,e=>{if(e.pointerId===joyId)joyEnd()}));
+
+/* buttons */
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>b.dataset.act==='jump'?doJump():startAct(b.dataset.act));
+const bMute=$('#bMute');
+const muteIcon=()=>{bMute.innerHTML=ico(SFX.muted?'mute':'vol');bMute.classList.toggle('on',SFX.muted)};
+muteIcon();
+bMute.onclick=()=>{SFX.toggle();muteIcon()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.dataset.act&&b.id!=='bMute'&&b.id!=='bExplode')SFX.tick()});
+const bSpr=$('#bSprint');
+bSpr.addEventListener('pointerdown',e=>{e.preventDefault();spr.btn=true;bSpr.classList.add('on')});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>bSpr.addEventListener(ev,()=>{spr.btn=false;bSpr.classList.remove('on')}));
+const bEx=$('#bExplode');
+const exLabel=()=>{bEx.innerHTML=ico(exploded?'wrench':'layers');bEx.title=exploded?'Assemble parts':'Explode parts'};
+exLabel();
+bEx.onclick=()=>{exploded=!exploded;SFX.servo(exploded);bEx.classList.toggle('on',exploded);exLabel()};
+$('#bAuto').onclick=function(){auto=!auto;autoT=0;this.classList.toggle('on',auto)};
+$('#bReset').onclick=()=>{robot.position.set(0,0,0);heading=0;act=null;vy=0;grounded=true;vaulting=false;auto=false;$('#bAuto').classList.remove('on');az=.45;el=.32;dist=13;select(null)};
+
+const KEYS={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='color')return;
+  if(e.target.tagName==='INPUT')return;
+  if(KEYS[e.code]){held[KEYS[e.code]]=true;auto=false;$('#bAuto').classList.remove('on');e.preventDefault()}
+  else if(e.code==='Space'){doJump();e.preventDefault()}
+  else if(e.code==='ShiftLeft'||e.code==='ShiftRight')spr.key=true;
+  else if(e.code==='KeyE')startAct('wave');
+  else if(e.code==='KeyR')startAct('dance');
+  else if(e.code==='KeyT')startAct('spin');
+  else if(e.code==='KeyM'){SFX.toggle();muteIcon()}
+});
+addEventListener('keyup',e=>{if(KEYS[e.code])held[KEYS[e.code]]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')spr.key=false});
+addEventListener('blur',()=>{Object.keys(held).forEach(k=>held[k]=false);spr.key=false});
+
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+
+/* =========================================================
+   Skin customizer + local storage
+   ========================================================= */
+const SLOTS={top:['none','vest','jacket'],bottom:['none','shorts','pants'],head:['none','cap','headphones'],extra:['none','scarf','cape','backpack'],shoes:['none','sneakers']};
+const SLOT_LABEL={top:'Top',bottom:'Bottom',head:'Head',extra:'Extra',shoes:'Shoes'};
+const COLOR_KEYS=[['body','Body'],['dark','Trim'],['joint','Joints'],['glow','Glow'],['cloth','Clothes'],['accent','Accent']];
+const DEFAULT_SKIN={body:'#e8edf7',dark:'#1d2540',joint:'#8d99bd',glow:'#00e5ff',cloth:'#3b5bdb',accent:'#ff9a1f',top:'none',bottom:'none',head:'none',extra:'none',shoes:'none'};
+const PRESETS={
+  Default:{},
+  Crimson:{body:'#f0d9d9',dark:'#3a1218',joint:'#a05a5a',glow:'#ff3b4e',cloth:'#b3202f',accent:'#ffd166',top:'jacket',head:'cap',shoes:'sneakers'},
+  Stealth:{body:'#3a4152',dark:'#0d1017',joint:'#596073',glow:'#9d4dff',cloth:'#1c2230',accent:'#9d4dff',top:'vest',extra:'cape'},
+  Gold:{body:'#f3e2b0',dark:'#4a3512',joint:'#c9a24a',glow:'#ffd24a',cloth:'#8a5a14',accent:'#fff1c0',head:'headphones',extra:'scarf'},
+  Mint:{body:'#dff5ec',dark:'#14392f',joint:'#7fb8a4',glow:'#3dffa8',cloth:'#2e8b6e',accent:'#ffb3c7',bottom:'pants',extra:'backpack'}
+};
+const HEX=/^#[0-9a-f]{6}$/i;
+function cleanSkin(o){
+  const r={...DEFAULT_SKIN};if(!o||typeof o!=='object')return r;
+  COLOR_KEYS.forEach(([k])=>{if(HEX.test(o[k]))r[k]=o[k]});
+  Object.keys(SLOTS).forEach(k=>{if(SLOTS[k].includes(o[k]))r[k]=o[k]});
+  return r;
+}
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const LS_SKINS='robo3d.skins',LS_CUR='robo3d.skin';
+let skin=cleanSkin(lsGet(LS_CUR,null));
+
+function recolor(){
+  const re=selected;if(re)select(null);
+  ['body','dark','joint'].forEach(k=>roleMats[k].forEach(m=>m.color.set(skin[k])));
+  roleMats.glow.forEach(m=>{m.color.set(skin.glow);m.emissive.set(skin.glow)});
+  Object.values(partMeshes).flat().forEach(m=>{if(roleMats.glow.includes(m.material))m.userData.e0=m.material.emissive.getHex()});
+  glowSprites.forEach(sp=>sp.material.color.set(skin.glow));
+  coreLight.color.set(skin.glow);pool.material.color.set(skin.glow);pulse.material.color.set(skin.glow);
+  steps.forEach(st=>st.m.material.color.set(skin.glow));
+  clothMat.color.set(skin.cloth);accentMat.color.set(skin.accent);
+  if(re)select(re);
+}
+const persist=()=>lsSet(LS_CUR,skin);
+function applySkin(sk){skin=cleanSkin(sk);recolor();buildOutfit();syncUI();persist()}
+
+// ---- UI ----
+const cust=$('#cust'),cNote=$('#cNote');
+const note=t=>{cNote.textContent=t;clearTimeout(note.t);note.t=setTimeout(()=>cNote.textContent='Skins are stored in this browser (localStorage).',2200)};
+const dotsHTML=sk=>`<span class="dots">${['body','glow','cloth','accent'].map(k=>`<i style="background:${sk[k]}"></i>`).join('')}</span>`;
+const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+COLOR_KEYS.forEach(([k,label])=>{
+  const l=document.createElement('label');l.className='cc';
+  l.innerHTML=`<input type="color" data-k="${k}" aria-label="${label} color"><span>${label}</span>`;
+  l.firstChild.addEventListener('input',e=>{skin[k]=e.target.value;recolor();persist()});
+  $('#cColors').appendChild(l);
+});
+Object.entries(SLOTS).forEach(([slot,opts])=>{
+  const row=document.createElement('div');row.className='slot';
+  row.innerHTML=`<span>${SLOT_LABEL[slot]}</span><div class="seg" data-slot="${slot}"></div>`;
+  const seg=row.querySelector('.seg');
+  opts.forEach(o=>{const b=document.createElement('button');b.textContent=o;b.dataset.o=o;b.onclick=()=>{skin[slot]=o;buildOutfit();syncUI();persist()};seg.appendChild(b)});
+  $('#cOutfit').appendChild(row);
+});
+Object.entries(PRESETS).forEach(([name,p])=>{
+  const b=document.createElement('button');b.className='chip';
+  b.innerHTML=dotsHTML(cleanSkin(p))+esc(name);b.onclick=()=>applySkin(p);
+  $('#cPresets').appendChild(b);
+});
+function syncUI(){
+  cust.querySelectorAll('input[type=color]').forEach(i=>i.value=skin[i.dataset.k]);
+  cust.querySelectorAll('.seg').forEach(seg=>seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.o===skin[seg.dataset.slot])));
+}
+function renderSaved(){
+  const lib=lsGet(LS_SKINS,{}),box=$('#cList');box.innerHTML='';
+  const names=Object.keys(lib);
+  if(!names.length){box.innerHTML='<p class="note">No saved skins yet — name your look and press Save.</p>';return}
+  names.forEach(n=>{
+    const row=document.createElement('div');row.className='saved';
+    row.innerHTML=`${dotsHTML(cleanSkin(lib[n]))}<b>${esc(n)}</b><button data-a="load">Load</button><button data-a="del" aria-label="Delete ${esc(n)}"><svg class="ic"><use href="#i-trash"/></svg></button>`;
+    row.querySelector('[data-a=load]').onclick=()=>{applySkin(lib[n]);note('Loaded "'+n+'"')};
+    row.querySelector('[data-a=del]').onclick=()=>{const l=lsGet(LS_SKINS,{});delete l[n];lsSet(LS_SKINS,l);renderSaved();note('Deleted')};
+    box.appendChild(row);
+  });
+}
+$('#cSave').onclick=()=>{
+  const lib=lsGet(LS_SKINS,{});
+  let n=$('#cName').value.trim();if(!n)n='Skin '+(Object.keys(lib).length+1);
+  lib[n]={...skin};
+  note(lsSet(LS_SKINS,lib)?'Saved "'+n+'"':'Could not save (storage blocked)');
+  $('#cName').value='';renderSaved();
+};
+$('#cName').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#cSave').click()});
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const hsl=(h,s,l)=>'#'+new THREE.Color().setHSL(h,s,l).getHexString();
+$('#cRandom').onclick=()=>{
+  const h=Math.random();
+  applySkin({body:hsl(h,.25,.85),dark:hsl(h,.4,.14),joint:hsl(h,.2,.6),glow:hsl((h+.5)%1,1,.55),cloth:hsl((h+.1)%1,.6,.45),accent:hsl((h+.55)%1,.9,.6),
+    top:rnd(SLOTS.top),bottom:rnd(SLOTS.bottom),head:rnd(SLOTS.head),extra:rnd(SLOTS.extra),shoes:rnd(SLOTS.shoes)});
+};
+$('#cReset').onclick=()=>applySkin({});
+const setCust=o=>{cust.classList.toggle('open',o);$('#bCust').classList.toggle('on',o)};
+$('#bCust').onclick=()=>setCust(!cust.classList.contains('open'));
+$('#cClose').onclick=()=>setCust(false);
+renderSaved();
+applySkin(skin);
+$('#cSongBtn').onclick=()=>$('#cSongFile').click();
+$('#cSongFile').onchange=e=>{const f=e.target.files[0];if(f){Music.setSrc(URL.createObjectURL(f),f.name.length>26?f.name.slice(0,24)+'…':f.name)}};
+
+// welcome wave
+setTimeout(()=>startAct('wave'),700);
+
+let last=performance.now();
+(function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  update(dt);updateCamera(dt);drawMini();
+  renderer.render(scene,camera);
+  requestAnimationFrame(loop);
+})(last);
+</script>
+</body>
+</html>
