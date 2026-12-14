@@ -410,7 +410,9 @@ const PARTS={
   shin:{n:'Shin',t:'Moving part',d:'The lower leg, moving together with the knee.'},
   foot:{n:'Foot',t:'Fixed',d:'The base that touches the ground, made wide for stability.'}
 };
+// اختصار لـ querySelector: يرجّع أول عنصر في الصفحة يطابق الـ selector.
 const $=s=>document.querySelector(s);
+// يبني كود SVG لأيقونة من الـ sprite حسب اسمها.
 const ico=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
 
 /* =========================================================
@@ -430,6 +432,7 @@ scene.fog=new THREE.Fog(FOG,45,130);
 const camera=new THREE.PerspectiveCamera(46,1,.1,300);
 
 /* ---- canvas textures ---- */
+// يرسم على canvas صغير ويحوّله لـ texture جاهزة تتحط على أي مجسّم.
 function canvasTex(w,h,draw,srgb){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;return t;
@@ -464,6 +467,7 @@ scene.add(sky);
 {
   const envScene=new THREE.Scene();
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide})));
+  // يضيف لوح مضيء في مشهد الانعكاسات عشان المعدن يبان لامع.
   const panel=(c,x,y,z,w,h)=>{
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));
     m.position.set(x,y,z);m.lookAt(0,0,0);envScene.add(m);
@@ -518,6 +522,7 @@ for(let i=0;i<28;i++){
   scene.add(g);pillars.push(cap);
 }
 // floating particles
+// ينشئ جزيئات الغبار الصغيرة اللي بتطفو حوالين الروبوت.
 const motes=(()=>{const n=120,pos=new Float32Array(n*3),g=new THREE.BufferGeometry();
  for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*100;pos[i*3+1]=Math.random()*14;pos[i*3+2]=(Math.random()-.5)*100}
  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -538,6 +543,7 @@ const roleMats={body:[],dark:[],joint:[],glow:[],visor:[]};
 Object.keys(MAT).forEach(k=>{const f=MAT[k];MAT[k]=()=>{const m=f();roleMats[k].push(m);return m}});
 const glowSprites=[];
 const partMeshes={};            // partKey -> [meshes]
+// يعمل مجسّم (شكل + خامة) ويضيفه لأب معيّن في مكان ودوران محددين.
 function add(parent,geo,mat,key,pos=[0,0,0],rot){
   const m=new THREE.Mesh(geo,mat);
   m.position.set(...pos);if(rot)m.rotation.set(...rot);
@@ -547,12 +553,15 @@ function add(parent,geo,mat,key,pos=[0,0,0],rot){
   (partMeshes[key]=partMeshes[key]||[]).push(m);
   parent.add(m);return m;
 }
+// يعمل نقطة مفصل (Group فاضي) تلف حواليها الأجزاء المربوطة بيها.
 function pivot(parent,x,y,z){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
+// يضيف هالة مضيئة (sprite) حوالين جزء معيّن.
 function glow(parent,pos,size,color=0x00e5ff,op=.4){
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op}));
   s.position.set(...pos);s.scale.setScalar(size);parent.add(s);glowSprites.push(s);return s;
 }
 // beveled box (rounded edges catch light much better than sharp cubes)
+// يعمل صندوق بحواف مشطوفة (مدوّرة) أحسن شكلًا من الصندوق العادي.
 function RBox(w,h,d,r=.06){
   r=Math.min(r,w/2-.002,h/2-.002,d/2-.002);
   const W=w-2*r,H=h-2*r,D=d-2*r,s=new THREE.Shape();
@@ -560,8 +569,11 @@ function RBox(w,h,d,r=.06){
   const g=new THREE.ExtrudeGeometry(s,{depth:D,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:4,curveSegments:1});
   g.translate(0,0,-D/2);return g;
 }
+// يعمل شكل صندوق عادي بالأبعاد المطلوبة.
 const Box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+// يعمل شكل أسطوانة بنفس نصف القطر من فوق وتحت.
 const Cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,32);
+// يعمل شكل كرة بنصف القطر المطلوب.
 const Sph=r=>new THREE.SphereGeometry(r,32,20);
 
 const robot=new THREE.Group();scene.add(robot);
@@ -595,6 +607,7 @@ add(head,Sph(.09),MAT.glow(),'antenna',[0,1.42,0]);
 const antGlow=glow(head,[0,1.42,0],.5,0x00e5ff,.5);
 
 // arm
+// يبني ذراع كامل (كتف ← كوع ← كف) لليمين أو الشمال.
 function makeArm(side){
   const sh=pivot(body,side*.98,2.85,0);
   add(sh,Sph(.26),MAT.joint(),'shoulder');
@@ -607,6 +620,7 @@ function makeArm(side){
   return {sh,el};
 }
 // leg
+// يبني رجل كاملة (ورك ← ركبة ← قدم) لليمين أو الشمال.
 function makeLeg(side){
   const hp=pivot(body,side*.4,1.55,0);
   add(hp,Sph(.22),MAT.joint(),'hip');
@@ -631,10 +645,12 @@ const EXP=[
 const clothMat=new THREE.MeshStandardMaterial({color:0x3b5bdb,roughness:.85,metalness:.05});
 const accentMat=new THREE.MeshStandardMaterial({color:0xff9a1f,roughness:.8,metalness:.05});
 const slotObjs={};let capePivot=null;
+// يضيف قطعة لبس على جزء من الروبوت ويسجّلها في خانتها (slot).
 function dress(slot,parent,geo,mat,pos,rot){
   const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);
   m.castShadow=true;m.receiveShadow=true;parent.add(m);(slotObjs[slot]=slotObjs[slot]||[]).push(m);return m;
 }
+// يشيل كل قطع اللبس الموجودة في خانة معيّنة ويمسح مجسّماتها.
 function clearSlot(slot){(slotObjs[slot]||[]).forEach(m=>{if(m.parent)m.parent.remove(m);if(m.geometry)m.geometry.dispose()});slotObjs[slot]=[]}
 const OUTFIT={
   top:{
@@ -689,6 +705,7 @@ const OUTFIT={
     sneakers(){for(const l of[legL,legR])dress('shoes',l.kn,RBox(.47,.25,.77,.08),accentMat,[0,-.7,.12])}
   }
 };
+// يعيد بناء لبس الروبوت كله حسب الـ skin المختار.
 function buildOutfit(){
   Object.keys(OUTFIT).forEach(clearSlot);capePivot=null;
   Object.keys(OUTFIT).forEach(k=>(OUTFIT[k][skin[k]]||OUTFIT[k].none)());
@@ -701,6 +718,7 @@ for(let i=0;i<10;i++){
   m.rotation.x=-Math.PI/2;m.position.y=.045;m.visible=false;scene.add(m);steps.push({m,life:9});
 }
 let stepIdx=0,lastStep=0;
+// يطلّع موجة صغيرة على الأرض مكان خطوة القدم.
 function spawnStep(side){
   const s=steps[stepIdx++%steps.length];
   s.m.position.set(robot.position.x+Math.cos(heading)*side*.4,robot.position.y+.045,robot.position.z-Math.sin(heading)*side*.4);
@@ -710,8 +728,10 @@ function spawnStep(side){
 /* =========================================================
    Sound effects (synthesized with Web Audio — no audio files)
    ========================================================= */
+// مولّد المؤثرات الصوتية (Web Audio): يصنع الأصوات بالكود من غير ملفات.
 const SFX=(()=>{
   let ctx=null,master=null,buf=null,muted=false;
+  // يفتح الـ AudioContext ويجهّز الصوت (لازم يتم بعد أول ضغطة من المستخدم).
   const init=()=>{
     if(ctx){if(ctx.state==='suspended')ctx.resume();return}
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -720,8 +740,11 @@ const SFX=(()=>{
     buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
     const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   };
+  // يتأكد إن الصوت شغّال وغير مكتوم قبل ما نشغّل أي مؤثر.
   const ok=()=>ctx&&!muted&&ctx.state==='running';
+  // يضبط منحنى ارتفاع الصوت (يعلى بسرعة ثم يهدى) عشان ما يبقاش فيه طقطقة.
   const shape=(g,t,vol,att,dur)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur)};
+  // يشغّل صوت ضوضاء مفلتر (بيستخدم في الخطوات والهبوط).
   function noise(dur,o={}){
     if(!ok())return;
     const {type='bandpass',f=800,f2=null,q=1,vol=.3,att=.005,delay=0}=o,t=ctx.currentTime+delay;
@@ -731,6 +754,7 @@ const SFX=(()=>{
     const g=ctx.createGain();shape(g,t,vol,att,dur);
     s.connect(fl);fl.connect(g);g.connect(master);s.start(t,Math.random());s.stop(t+dur+.05);
   }
+  // يشغّل نغمة بسيطة بتردد وشكل موجة محددين.
   function tone(f,dur,o={}){
     if(!ok())return;
     const {type='sine',f2=null,vol=.2,att=.005,delay=0}=o,t=ctx.currentTime+delay;
@@ -741,26 +765,37 @@ const SFX=(()=>{
   }
   return{
     init,
+    // يرجّع هل الصوت مكتوم ولا لأ.
     get muted(){return muted},
+    // يبدّل بين كتم الصوت وتشغيله.
     toggle(){muted=!muted;if(!muted)init();Music.sync();return muted},
+    // صوت خطوة (أقوى وأسرع لو بيجري).
     step(sp){noise(.07,{f:sp?700:500,q:1.2,vol:sp?.22:.15});tone(sp?110:90,.08,{type:'triangle',f2:50,vol:.2});tone(2400,.02,{type:'square',vol:.025})},
+    // صوت القفزة.
     jump(){tone(260,.28,{type:'triangle',f2:640,vol:.14});noise(.25,{f:500,f2:2000,vol:.1})},
+    // صوت الهبوط، وقوته حسب سرعة النزول.
     land(v){const k=Math.min(1,v/12);tone(130,.22,{f2:45,vol:.15+.35*k});noise(.14,{type:'lowpass',f:900,vol:.1+.25*k});if(k>.3)tone(1800,.04,{type:'square',vol:.04})},
+    // صوت تخطّي العائق (Vault).
     vault(){noise(.4,{f:300,f2:1800,q:.8,vol:.2});tone(180,.35,{type:'sawtooth',f2:420,vol:.05})},
+    // صوت انطلاقة الجري السريع (Sprint).
     dash(){noise(.25,{f:900,f2:300,vol:.12})},
+    // صوت الحركة المختارة (تلويح أو لفّة).
     act(n){
       if(n==='wave'){tone(660,.1,{vol:.14});tone(880,.14,{delay:.1,vol:.14});tone(1100,.2,{delay:.22,vol:.1})}
       else if(n==='spin'){tone(180,.7,{type:'sawtooth',f2:520,vol:.05});tone(520,.6,{type:'sawtooth',f2:200,vol:.05,delay:.7});noise(1.3,{f:400,f2:2200,vol:.1})}
     },
+    // صوت إيقاع الرقص الاحتياطي لما مفيش أغنية.
     beat(i){
       if(i%2===0)tone(160,.18,{f2:45,vol:.4});else noise(.08,{type:'highpass',f:6000,vol:.1});
       tone([330,392,440,494,587][(i*3)%5],.2,{type:'triangle',vol:.09});
     },
+    // صوت محرّكات الروبوت وقت تفكيك الأجزاء أو تركيبها.
     servo(on){
       tone(on?120:300,.5,{type:'sawtooth',f2:on?340:110,vol:.05});
       noise(.5,{f:on?500:1500,f2:on?1800:500,q:2,vol:.07});
       tone(900,.03,{type:'square',vol:.04,delay:.45});
     },
+    // نقرة خفيفة عند اختيار جزء من الروبوت.
     tick(){tone(900,.03,{type:'square',vol:.035})}
   };
 })();
@@ -769,6 +804,7 @@ let danceBeat=-1,wasSprint=false;
 
 /* ---------- dance song: the dance lasts as long as the track, locked to its detected beat ---------- */
 const DST={};   // smoothed dance pose state
+// يحلّل ملف الأغنية ويطلّع سرعتها (BPM) وتوقيت أول ضربة عشان الرقص يتزامن معاها.
 async function detectBeat(buf){
   const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   const ab=await new OC(1,1,44100).decodeAudioData(buf);
@@ -796,9 +832,11 @@ async function detectBeat(buf){
   }
   return{bpm:fps*60/bestP,offset:bestO/fps};
 }
+// مشغّل الأغنية: يحمّل الملف ويحسب إيقاعه ويشغّله وقت الرقص.
 const Music=(()=>{
   const a=new Audio();a.preload='auto';
   let dur=0,ready=false,on=false,label='',bpm=0,offset=0,token=0;
+  // يحدّث سطر معلومات الأغنية (الاسم والمدة والـ BPM) في لوحة التخصيص.
   function ui(){
     const el=document.getElementById('cSong');if(!el)return;
     el.textContent=ready?`${label} · ${Math.floor(dur/60)}:${String(Math.floor(dur%60)).padStart(2,'0')}${bpm?' · ≈'+Math.round(bpm)+' BPM':''} — the dance lasts as long as the song`:'No song loaded. Put dance.mp3 next to index.html, or choose a file.';
@@ -807,17 +845,22 @@ const Music=(()=>{
   a.addEventListener('error',()=>{ready=false;dur=0;ui()});
   return{
     get ready(){return ready},get on(){return on},get dur(){return dur},get bpm(){return bpm},get offset(){return offset},get time(){return a.currentTime},
+    // يحمّل أغنية جديدة ويبدأ تحليل إيقاعها.
     setSrc(src,name){
       ready=false;dur=0;bpm=0;offset=0;label=name;a.src=src;a.load();ui();
       const my=++token;
       fetch(src).then(r=>r.arrayBuffer()).then(detectBeat).then(r=>{if(my===token){bpm=r.bpm;offset=r.offset;ui()}}).catch(()=>{});
     },
+    // يشغّل الأغنية من أولها.
     start(){if(!ready)return;a.currentTime=0;a.muted=SFX.muted;on=true;const r=a.play();if(r&&r.catch)r.catch(()=>{on=false})},
+    // يوقف الأغنية.
     stop(){if(on){a.pause();on=false}},
+    // يزامن كتم الأغنية مع حالة كتم المؤثرات.
     sync(){a.muted=SFX.muted},
     ui
   };
 })();
+// مدة الرقصة: بتساوي طول الأغنية، أو 6 ثواني لو مفيش أغنية.
 const danceLen=()=>Music.ready?Music.dur:6;
 Music.setSrc('dance.mp3?v=2','dance.mp3');
 
@@ -828,12 +871,14 @@ const OBS=[];
 const obsMat=new THREE.MeshStandardMaterial({color:0x27376a,metalness:.3,roughness:.6,envMapIntensity:.5});
 const topMat=new THREE.MeshStandardMaterial({color:0x3a5796,metalness:.3,roughness:.5,envMapIntensity:.5});
 const edgeMat=new THREE.LineBasicMaterial({color:0x4fb6d6,transparent:true,opacity:.4});
+// يضيف عائق (صندوق) للساحة مع تصادم ورسم الحواف.
 function block(cx,cz,w,d,h){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[obsMat,obsMat,topMat,obsMat,obsMat,obsMat]);
   m.position.set(cx,h/2,cz);m.castShadow=true;m.receiveShadow=true;scene.add(m);
   m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat));
   OBS.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,h});
 }
+// يكتب اسم منطقة الباركور بحروف كبيرة معلّقة في الهوا.
 function zoneLabel(text,x,y,z){
   const t=canvasTex(512,96,(g,w,h)=>{g.font='600 40px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(159,220,255,.9)';g.fillText(text,w/2,h/2)},true);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,opacity:.8}));
@@ -868,16 +913,22 @@ const held={f:false,b:false,l:false,r:false};
 const spr={key:false,btn:false};
 const joy={x:0,y:0};
 const AUTO_DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
+// يحصر القيمة بين حد أدنى وحد أقصى.
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+// منحنى تسهيل: يبدأ ببطء ويسرّع في النص ثم يهدى في الآخر.
 const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+// مغلّف (envelope): يرفع القيمة تدريجيًا في أول الحركة وينزلها في آخرها.
 const env=(u,e=.15)=>clamp(Math.min(u/e,(1-u)/e),0,1);
 
+// يرجّع ارتفاع الأرض (أو أعلى عائق) تحت نقطة معيّنة.
 function groundAt(x,z){
   let h=0;
   for(const o of OBS)if(o.h>h&&x>o.x0-RAD&&x<o.x1+RAD&&z>o.z0-RAD&&z<o.z1+RAD)h=o.h;
   return h;
 }
+// يبدأ حركة (تلويح / رقص / لفّة) لو الروبوت على الأرض ومش في حركة تانية.
 function startAct(n){if(!grounded)return;if(act&&act!=='wave'&&act!=='dance')return;act=n;actT=0;danceBeat=-1;SFX.act(n);if(n==='dance'){for(const k in DST)delete DST[k];Music.start()}}
+// ينفّذ القفزة (أقوى لو بيجري) ويشغّل صوتها.
 function doJump(){
   if(!grounded)return;
   if(act==='wave'||act==='dance'||act==='spin'){act=null;body.rotation.set(0,0,0)}
@@ -894,14 +945,18 @@ let mx=0,my=0;
    Every move is driven by the beat clock (b = beats since the first detected beat)
    ========================================================= */
 let _sm=1,_e=1;
+// يسلّس تغيّر قيمة واحدة تدريجيًا بدل ما تقفز مرة واحدة.
 const dv=(k,v)=>{const p=DST[k]===undefined?v:DST[k];return DST[k]=p+(v-p)*_sm};
+// يسلّس دوران جزء حول محور معيّن.
 const dr=(o,k,v)=>{const x=dv(o.id+'r'+k,v),b=o.rotation[k];o.rotation[k]=b+(x-b)*_e};
+// يسلّس موضع جزء على محور معيّن.
 const dp=(o,k,v)=>{const x=dv(o.id+'p'+k,v),b=o.position[k];o.position[k]=b+(x-b)*_e};
 /* ---- taqib: dropping to the floor and rising again (studied from the reference video) ----
    sequence per 8 beats: one-leg hop -> deep squat -> down on one knee (arm chops) -> wide side lunge ->
    switch lunge to the other side -> rise -> stand on one leg with the other kicked out to the side.
    Leg angles are [hip.x, hip.z, knee.x]; arms are [shoulder.x, shoulder.z, elbow.x, elbow.z].
    Forward kinematics keeps the planted foot on the floor while the body drops. */
+// يحسب وضع الرجل (زاوية الورك والركبة) عشان القدم تفضل ملزوقة بالأرض وهو بينزل.
 function legFK(L){
   const[a,b,f]=L,sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b),sp=Math.sin(f),cp=Math.cos(f);
   return{x:.75*sb+.7*cp*sb,y:-.75*cb*ca+.7*(-cp*cb*ca+sp*sa),z:-.75*cb*sa+.7*(-cp*cb*sa-sp*ca)};
@@ -918,12 +973,16 @@ const TAQ=[
   {t:7,L:[-.1,.95,.2],R:[0,0,0],w:1,ew:0,hop:0,A:[0,2.0,-.3,0],B:[-.3,-1.5,-.6,0],ry:.15,rz:-.12,hrx:-.1},
   {t:8,L:[-1.2,.1,1.6],R:[0,0,0],w:1,ew:0,hop:.12,A:[-1.0,.3,-1.2,0],B:[-.6,-.4,-1.0,0],ry:.25,rz:.05,hrx:0}
 ];
+// يعمل نسخة معكوسة (يمين↔شمال) من وضعية رقص.
 const mirrorKey=k=>({t:k.t,L:[k.R[0],-k.R[1],k.R[2]],R:[k.L[0],-k.L[1],k.L[2]],w:1-k.w,ew:k.ew,hop:k.hop,
   A:[k.B[0],-k.B[1],k.B[2],-k.B[3]],B:[k.A[0],-k.A[1],k.A[2],-k.A[3]],ry:-k.ry,rz:-k.rz,hrx:k.hrx});
 const TAQ_M=TAQ.map(mirrorKey);
+// يدمج مصفوفتين أرقام بنسبة معيّنة (تدرّج بين وضعيتين).
 const lerpA=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u);
 const DANCE_SEQ=['pump','taqib','qass','taqib','overhead','taqib','clap','point'];
+// نبضة حادة من 0 إلى 1 مرة كل دورة (تستخدم للضربات السريعة).
 const cs=x=>Math.pow(.5+.5*Math.sin(x),2);   // sharp 0..1 snap, 1 per cycle
+// يحسب وضعية الروبوت كلها في كل لحظة من الرقصة حسب إيقاع الأغنية.
 function danceStep(dt,e,D){
   _sm=1-Math.exp(-dt*18);_e=e;
   const PI=Math.PI,bpm=Music.bpm||134;
@@ -1016,10 +1075,12 @@ function danceStep(dt,e,D){
    from ones that are too tall or from the arena edge, and turns in smooth arcs.
    ========================================================= */
 const ai={h:0,target:0,t:0,sprintT:0,pause:0,emoteT:7,edge:0,plan:0,sprint:false,cx:0,cz:0,ct:0};
+// يرجّع حالة الطيار الآلي للبداية عند تشغيل الـ Auto demo.
 function aiReset(){
   ai.h=ai.target=heading;ai.t=0;ai.sprintT=0;ai.pause=0;ai.emoteT=6+Math.random()*5;ai.edge=0;ai.plan=0;ai.sprint=false;
   ai.cx=robot.position.x;ai.cz=robot.position.z;ai.ct=0;
 }
+// الطيار الآلي: يختار اتجاه الحركة بنفسه، يقفز على العوائق، يرتد ويقف يلوّح أحيانًا.
 function autoPilot(dt){
   const P=robot.position,STOP={dx:0,dz:0,mag:0};
   if(ai.pause>0){ai.pause-=dt;ai.sprint=false;return STOP}
@@ -1060,6 +1121,7 @@ function autoPilot(dt){
   return{dx:Math.sin(ai.h),dz:Math.cos(ai.h),mag:1};
 }
 
+// الدالة الرئيسية لكل فريم: تقرأ الإدخال، تحرّك الروبوت وتحسب الفيزياء والأنيميشن.
 function update(dt){
   time+=dt;
   const spd=+$('#spd').value,P=robot.position;
@@ -1220,6 +1282,7 @@ function update(dt){
 
 /* minimap */
 const mm=$('#mm'),mctx=mm.getContext('2d');
+// يرسم الخريطة الصغيرة (ساحة + عوائق + مكان الروبوت).
 function drawMini(){
   const s=mm.width,k=s/(ARENA*2+2),c=s/2,P=robot.position;
   mctx.clearRect(0,0,s,s);
@@ -1233,6 +1296,7 @@ function drawMini(){
 }
 
 /* camera + mouse orbit */
+// يحرّك الكاميرا حوالين الروبوت حسب الدوران والتقريب.
 function updateCamera(dt){
   const t=robot.position.clone();t.y+=2+(exploded?.3:0);
   camTarget.lerp(t,Math.min(1,dt*4));
@@ -1260,6 +1324,7 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();dist=clamp(dist+e.deltaY*
 
 /* part picking */
 const ray=new THREE.Raycaster();let selected=null;
+// يحدد أي جزء من الروبوت اتضغط عليه بالماوس (Raycast).
 function pick(e){
   const b=canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1),camera);
@@ -1267,6 +1332,7 @@ function pick(e){
   const hit=ray.intersectObjects(meshes,false)[0];
   select(hit?hit.object.userData.part:null);
 }
+// يختار جزء ويضيئه ويعرض شرحه في اللوحة.
 function select(key){
   if(selected)partMeshes[selected].forEach(m=>{m.material.emissive.setHex(m.userData.e0);m.material.emissiveIntensity=m.userData.i0});
   selected=key;
@@ -1287,6 +1353,7 @@ Object.entries(PARTS).forEach(([k,P])=>{
 
 /* virtual joystick */
 const joyEl=$('#joy'),knob=$('#knob');let joyId=null;
+// يحرّك مقبض الجويستيك مع الإصبع ويحسب اتجاه وقوة الحركة.
 function joyMove(e){
   const b=joyEl.getBoundingClientRect();
   let dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2);
@@ -1295,6 +1362,7 @@ function joyMove(e){
   knob.style.transform=`translate(${dx}px,${dy}px)`;
   joy.x=dx/R;joy.y=dy/R;
 }
+// يرجّع الجويستيك للنص لما الإصبع يتشال.
 function joyEnd(){
   joyId=null;joy.x=joy.y=0;
   knob.classList.remove('drag');knob.style.transform='translate(0,0)';
@@ -1309,6 +1377,7 @@ joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
 /* buttons */
 document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>b.dataset.act==='jump'?doJump():startAct(b.dataset.act));
 const bMute=$('#bMute');
+// يحدّث أيقونة زر الصوت حسب حالة الكتم.
 const muteIcon=()=>{bMute.innerHTML=ico(SFX.muted?'mute':'vol');bMute.classList.toggle('on',SFX.muted)};
 muteIcon();
 bMute.onclick=()=>{SFX.toggle();muteIcon()};
@@ -1317,6 +1386,7 @@ const bSpr=$('#bSprint');
 bSpr.addEventListener('pointerdown',e=>{e.preventDefault();spr.btn=true;bSpr.classList.add('on')});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>bSpr.addEventListener(ev,()=>{spr.btn=false;bSpr.classList.remove('on')}));
 const bEx=$('#bExplode');
+// يحدّث أيقونة وعنوان زر تفكيك الأجزاء.
 const exLabel=()=>{bEx.innerHTML=ico(exploded?'wrench':'layers');bEx.title=exploded?'Assemble parts':'Explode parts'};
 exLabel();
 bEx.onclick=()=>{exploded=!exploded;SFX.servo(exploded);bEx.classList.toggle('on',exploded);exLabel()};
@@ -1339,6 +1409,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(KEYS[e.code])held[KEYS[e.code]]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')spr.key=false});
 addEventListener('blur',()=>{Object.keys(held).forEach(k=>held[k]=false);spr.key=false});
 
+// يظبط حجم الرسم والكاميرا لما حجم النافذة يتغيّر.
 function resize(){
   const w=stage.clientWidth,h=stage.clientHeight;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -1360,17 +1431,21 @@ const PRESETS={
   Mint:{body:'#dff5ec',dark:'#14392f',joint:'#7fb8a4',glow:'#3dffa8',cloth:'#2e8b6e',accent:'#ffb3c7',bottom:'pants',extra:'backpack'}
 };
 const HEX=/^#[0-9a-f]{6}$/i;
+// ينضّف بيانات الـ skin (يتأكد من الألوان والخيارات) ويكمّل الناقص بالقيم الافتراضية.
 function cleanSkin(o){
   const r={...DEFAULT_SKIN};if(!o||typeof o!=='object')return r;
   COLOR_KEYS.forEach(([k])=>{if(HEX.test(o[k]))r[k]=o[k]});
   Object.keys(SLOTS).forEach(k=>{if(SLOTS[k].includes(o[k]))r[k]=o[k]});
   return r;
 }
+// يقرأ قيمة من localStorage بأمان (يرجّع القيمة الافتراضية لو في مشكلة).
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+// يحفظ قيمة في localStorage بأمان ويرجّع هل نجح الحفظ.
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const LS_SKINS='robo3d.skins',LS_CUR='robo3d.skin';
 let skin=cleanSkin(lsGet(LS_CUR,null));
 
+// يلوّن أجزاء الروبوت وهالاته بألوان الـ skin الحالي.
 function recolor(){
   const re=selected;if(re)select(null);
   ['body','dark','joint'].forEach(k=>roleMats[k].forEach(m=>m.color.set(skin[k])));
@@ -1382,13 +1457,18 @@ function recolor(){
   clothMat.color.set(skin.cloth);accentMat.color.set(skin.accent);
   if(re)select(re);
 }
+// يحفظ الـ skin الحالي في localStorage.
 const persist=()=>lsSet(LS_CUR,skin);
+// يطبّق skin كامل (ألوان + لبس) ويحدّث الواجهة ويحفظه.
 function applySkin(sk){skin=cleanSkin(sk);recolor();buildOutfit();syncUI();persist()}
 
 // ---- UI ----
 const cust=$('#cust'),cNote=$('#cNote');
+// يعرض رسالة قصيرة في لوحة التخصيص ثم يرجّع النص الأصلي بعد ثواني.
 const note=t=>{cNote.textContent=t;clearTimeout(note.t);note.t=setTimeout(()=>cNote.textContent='Skins are stored in this browser (localStorage).',2200)};
+// يبني نقاط ألوان صغيرة تمثّل الـ skin في القايمة.
 const dotsHTML=sk=>`<span class="dots">${['body','glow','cloth','accent'].map(k=>`<i style="background:${sk[k]}"></i>`).join('')}</span>`;
+// يهرّب الرموز الخاصة في النص عشان ما تتفسّرش كـ HTML.
 const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 COLOR_KEYS.forEach(([k,label])=>{
@@ -1409,10 +1489,12 @@ Object.entries(PRESETS).forEach(([name,p])=>{
   b.innerHTML=dotsHTML(cleanSkin(p))+esc(name);b.onclick=()=>applySkin(p);
   $('#cPresets').appendChild(b);
 });
+// يحدّث كل أزرار اللوحة عشان تعكس الـ skin الحالي.
 function syncUI(){
   cust.querySelectorAll('input[type=color]').forEach(i=>i.value=skin[i.dataset.k]);
   cust.querySelectorAll('.seg').forEach(seg=>seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.o===skin[seg.dataset.slot])));
 }
+// يعرض قايمة الـ skins المحفوظة مع أزرار التطبيق والحذف.
 function renderSaved(){
   const lib=lsGet(LS_SKINS,{}),box=$('#cList');box.innerHTML='';
   const names=Object.keys(lib);
@@ -1433,7 +1515,9 @@ $('#cSave').onclick=()=>{
   $('#cName').value='';renderSaved();
 };
 $('#cName').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#cSave').click()});
+// يختار عنصر عشوائي من قايمة.
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
+// يحوّل لون HSL إلى كود hex.
 const hsl=(h,s,l)=>'#'+new THREE.Color().setHSL(h,s,l).getHexString();
 $('#cRandom').onclick=()=>{
   const h=Math.random();
@@ -1441,6 +1525,7 @@ $('#cRandom').onclick=()=>{
     top:rnd(SLOTS.top),bottom:rnd(SLOTS.bottom),head:rnd(SLOTS.head),extra:rnd(SLOTS.extra),shoes:rnd(SLOTS.shoes)});
 };
 $('#cReset').onclick=()=>applySkin({});
+// يفتح أو يقفل لوحة التخصيص.
 const setCust=o=>{cust.classList.toggle('open',o);$('#bCust').classList.toggle('on',o)};
 $('#bCust').onclick=()=>setCust(!cust.classList.contains('open'));
 $('#cClose').onclick=()=>setCust(false);
@@ -1451,13 +1536,16 @@ $('#cSongFile').onchange=e=>{const f=e.target.files[0];if(f){Music.setSrc(URL.cr
 
 /* navbar turns solid once you scroll past the game */
 const navEl=document.querySelector('nav');
+// يخلّي شريط التنقل غامق لما تنزل تحت منطقة اللعبة.
 const navScroll=()=>navEl.classList.toggle('solid',scrollY>stage.clientHeight-80);
 addEventListener('scroll',navScroll,{passive:true});navScroll();
 
 /* fullscreen */
 const bFs=$('#bFs'),fsEl=document.documentElement;
 if(!fsEl.requestFullscreen)bFs.style.display='none';
+// يحدّث أيقونة زر ملء الشاشة حسب الحالة.
 const fsIcon=()=>{const on=!!document.fullscreenElement;bFs.innerHTML=ico(on?'min':'max');bFs.title=on?'Exit fullscreen (F)':'Fullscreen (F)'};
+// يدخل أو يخرج من وضع ملء الشاشة.
 const toggleFs=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(fsEl.requestFullscreen)fsEl.requestFullscreen().catch(()=>{})};
 fsIcon();bFs.onclick=toggleFs;
 document.addEventListener('fullscreenchange',()=>{fsIcon();resize()});
@@ -1466,6 +1554,7 @@ document.addEventListener('fullscreenchange',()=>{fsIcon();resize()});
 setTimeout(()=>startAct('wave'),700);
 
 let last=performance.now();
+// الحلقة الرئيسية: كل فريم تحدّث المشهد والكاميرا والخريطة وترسم.
 (function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   update(dt);updateCamera(dt);drawMini();
