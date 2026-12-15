@@ -814,8 +814,37 @@ const SFX=(()=>{
     const g=ctx.createGain();shape(g,t,vol,att,dur);
     os.connect(g);g.connect(master);os.start(t);os.stop(t+dur+.05);
   }
+  // محرك السيارة: موجات منشارية + مربعة تحت فلتر، وتردد وصوت بيتغيروا مع السرعة (التوك توك بيخبّط "طَق طَق" بسبب تذبذب الصوت).
+  let eng=null;
+  function engineOff(){
+    if(!eng)return;const e=eng,t=ctx.currentTime;eng=null;
+    e.g.gain.setTargetAtTime(.0001,t,.08);e.ng.gain.setTargetAtTime(0,t,.05);
+    [e.o1,e.o2,e.lfo,e.ns].forEach(n=>{try{n.stop(t+.5)}catch(_){}});
+  }
+  function engineOn(tuk){
+    const o1=ctx.createOscillator(),o2=ctx.createOscillator(),lfo=ctx.createOscillator(),lp=ctx.createBiquadFilter(),g=ctx.createGain(),trem=ctx.createGain(),lg=ctx.createGain();
+    o1.type='sawtooth';o2.type='square';lp.type='lowpass';lp.Q.value=2.5;g.gain.value=.0001;
+    const depth=tuk?.5:.14;trem.gain.value=1-depth;lg.gain.value=depth;lfo.connect(lg);lg.connect(trem.gain);
+    o1.connect(lp);o2.connect(lp);lp.connect(trem);trem.connect(g);g.connect(master);
+    const ns=ctx.createBufferSource();ns.buffer=buf;ns.loop=true;const nf=ctx.createBiquadFilter();nf.type='bandpass';nf.frequency.value=400;
+    const ng=ctx.createGain();ng.gain.value=0;ns.connect(nf);nf.connect(ng);ng.connect(master);
+    o1.start();o2.start();lfo.start();ns.start();
+    eng={o1,o2,lp,g,lfo,ng,nf,ns,tuk};
+  }
+  // بيتنادى كل فريم: sp السرعة النسبية (0..1)، thr البنزين (-1..1).
+  function engine(tuk,sp,thr){
+    if(!ok()){engineOff();return}
+    if(!eng||eng.tuk!==tuk){engineOff();engineOn(tuk)}
+    const e=eng,t=ctx.currentTime,a=Math.min(1,Math.abs(sp)),ta=Math.abs(thr);
+    const f=(tuk?34:40)+((tuk?95:125)-(tuk?34:40))*(.2*ta+.8*a);
+    e.o1.frequency.setTargetAtTime(f,t,.08);e.o2.frequency.setTargetAtTime(f*.5,t,.08);
+    e.lp.frequency.setTargetAtTime(380+900*a+350*ta,t,.1);
+    e.lfo.frequency.setTargetAtTime(tuk?9+a*24:6+a*12,t,.1);
+    e.g.gain.setTargetAtTime((tuk?.17:.12)+.05*ta,t,.1);
+    e.ng.gain.setTargetAtTime(.12*a*a,t,.1);e.nf.frequency.setTargetAtTime(300+800*a,t,.1);
+  }
   return{
-    init,
+    init,engine,engineOff,
     // يرجّع هل الصوت مكتوم ولا لأ.
     get muted(){return muted},
     // يبدّل بين كتم الصوت وتشغيله.
@@ -848,7 +877,21 @@ const SFX=(()=>{
     },
     // نقرة خفيفة عند اختيار جزء من الروبوت.
     tick(){tone(900,.03,{type:'square',vol:.035})},
-    horn(){tone(392,.32,{type:'square',vol:.09});tone(494,.32,{type:'square',vol:.08})}
+    horn(){tone(392,.32,{type:'square',vol:.09});tone(494,.32,{type:'square',vol:.08})},
+    // صدمة: جسم معدني تقيل + خبطة منخفضة + رنّة معدن + شظايا؛ k من 0 لـ 1 حسب قوة الخبطة.
+    crash(k){
+      noise(.4,{type:'lowpass',f:1400,f2:180,q:.7,vol:.3+.5*k});noise(.25,{f:2600,f2:900,q:.6,vol:.15+.3*k});
+      tone(75,.35,{f2:32,vol:.3+.4*k});tone(520,.5,{type:'square',f2:470,vol:.03+.06*k,delay:.01});tone(790,.4,{type:'square',f2:700,vol:.02+.04*k,delay:.02});
+      if(k>.45){noise(.5,{type:'highpass',f:5000,vol:.1,delay:.05});tone(1500,.3,{type:'triangle',f2:900,vol:.04,delay:.06})}
+    },
+    // باب بيتقفل/يتفتح.
+    door(){noise(.06,{f:1400,q:2,vol:.25});tone(120,.12,{f2:60,vol:.3});noise(.05,{f:3200,q:3,vol:.1,delay:.07})},
+    // مارش تشغيل المحرك.
+    start(){tone(85,.4,{type:'sawtooth',f2:170,vol:.1});noise(.35,{f:300,f2:700,vol:.12});tone(60,.25,{type:'square',f2:110,vol:.06,delay:.35})},
+    // صرير الإطارات.
+    skid(v){noise(.35,{f:2400,f2:1500,q:5,vol:.05+.1*v})},
+    // تنبيه الرجوع للخلف.
+    beep(){tone(1000,.11,{type:'square',vol:.035})}
   };
 })();
 let danceBeat=-1,wasSprint=false;
@@ -1202,7 +1245,7 @@ function drawSign(n){
 }
 
 /* ---------- vehicles: sedan, hatchback, SUV, pickup and the three-wheel tuk-tuk ---------- */
-const carGlass=new THREE.MeshStandardMaterial({color:0x0e1626,metalness:.85,roughness:.12,envMapIntensity:1.2});
+const carGlass=new THREE.MeshStandardMaterial({color:0x6f8fb8,metalness:.3,roughness:.08,envMapIntensity:1.4,transparent:true,opacity:.3,depthWrite:false});   // see-through so the seated robot shows
 const carTire=new THREE.MeshStandardMaterial({color:0x101216,roughness:.92});
 const carRim=new THREE.MeshStandardMaterial({color:0xb7c0d2,metalness:.9,roughness:.25});
 const carDark=new THREE.MeshStandardMaterial({color:0x14171f,roughness:.6,metalness:.3});
@@ -1233,6 +1276,24 @@ const VEH={
   pickup:{L:9.2,W:3.7,wb:2.95,wr:.92,body:[[-4.6,.85],[-4.6,2.15],[-.85,2.15],[-.85,2.4],[2.2,2.36],[3.5,2.05],[4.6,1.7],[4.6,.85]],cab:[[-.7,2.35],[-.3,3.45],[1.5,3.45],[2.5,2.35]],roofY:3.42,roof:[-.25,1.45]}
 };
 const VEH_BAG=['sedan','sedan','sedan','hatch','hatch','suv','suv','pickup','tuk','tuk'];   // random mix (about 2 in 10 are tuk-tuks)
+Object.assign(GAR,{seatMan:false,seatK:0,seatDir:1,seatEnd:null,seatStarted:false,shake:0,exT:0,skidT:0,beepT:0});
+// مكان قعدة السواق لكل نوع: x/z جوه المركبة، hip ارتفاع الحوض، k مقياس الروبوت وهو قاعد.
+const SEAT={sedan:{x:.75,z:-.45,hip:1.5,k:.55},hatch:{x:.75,z:-.8,hip:1.5,k:.55},suv:{x:.8,z:-.5,hip:1.65,k:.62},pickup:{x:.8,z:.55,hip:1.65,k:.6},tuk:{x:0,z:.45,hip:1.65,k:.78}};
+// جسيمات (شرر ودخان وعادم): مجموعة جاهزة بتتعاد استخدامها.
+const FX=[],fxGeo=new THREE.SphereGeometry(.5,8,6);
+for(let i=0;i<80;i++){const m=new THREE.Mesh(fxGeo,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));m.visible=false;scene.add(m);FX.push({m,life:0,max:1,v:new THREE.Vector3(),g:0,s0:.2,s1:.2})}
+// يطلّع جسيمة واحدة بموضع وسرعة ولون وحجم (بداية/نهاية) وعمر وجاذبية.
+function fx(x,y,z,vx,vy,vz,hex,s0,s1,life,g){const p=FX.find(p=>p.life<=0);if(!p)return;p.life=p.max=life;p.m.position.set(x,y,z);p.v.set(vx,vy,vz);p.m.material.color.setHex(hex);p.s0=s0;p.s1=s1;p.g=g||0;p.m.visible=true;p.m.scale.setScalar(s0);p.m.material.opacity=1}
+// يحرّك الجسيمات كل فريم ويخفيها لما عمرها يخلص.
+function fxUpdate(dt){for(const p of FX){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.m.visible=false;continue}const u=1-p.life/p.max;p.v.y-=p.g*dt;p.m.position.addScaledVector(p.v,dt);p.m.scale.setScalar(p.s0+(p.s1-p.s0)*u);p.m.material.opacity=Math.min(1,(1-u)*1.5)}}
+// شرر ودخان عند الصدمة في مقدمة (أو مؤخرة) المركبة.
+function crashFx(c,k){
+  const d=c.v>=0?1:-1,x=c.x+Math.sin(c.h)*c.hl*d,z=c.z+Math.cos(c.h)*c.hl*d;
+  for(let i=0;i<8+8*k;i++)fx(x+(Math.random()-.5)*2,.8+Math.random(),z+(Math.random()-.5)*2,(Math.random()-.5)*9,2+Math.random()*5,(Math.random()-.5)*9,Math.random()<.5?0xffc84a:0xff8a1f,.16,.03,.45+Math.random()*.3,16);
+  for(let i=0;i<4+4*k;i++)fx(x+(Math.random()-.5)*2,1+Math.random(),z+(Math.random()-.5)*2,(Math.random()-.5)*2,1+Math.random()*1.5,(Math.random()-.5)*2,0x8c92a3,.5,2.2,.9+Math.random()*.5,-.4);
+}
+// كشاف المركبة اللي بتسوقها (بيشتغل وانت سايق).
+const hlLight=new THREE.SpotLight(0xfff0c8,0,48,.6,.55,1);scene.add(hlLight,hlLight.target);
 // يبني عجلة (محور دوران + توجيه للأمامية) ويضيفها للمجموعة.
 function addWheel(g,x,y,z,r,w,steer){
   const pv=new THREE.Group();pv.position.set(x,y,z);
@@ -1269,7 +1330,7 @@ function buildTuk(g,accent){
   const cyl=(r,h,mat,x,y,z,rx,rz)=>{const m=put(new THREE.CylinderGeometry(r,r,h,10),mat,x,y,z);m.rotation.x=rx||0;m.rotation.z=rz||0;m.castShadow=false;return m};
   put(RBox(2.4,.3,4.6,.1),carDark,0,.9,-.4);                                     // chassis
   put(RBox(2.6,1.15,2.6,.22),main,0,1.4,-1.3);                                    // rear body
-  put(RBox(2.5,1.5,.16,.06),main,0,2.55,-2.52);put(geoBox(1.3,.6,.05),carGlass,0,2.75,-2.62);   // rear wall + small window
+  put(RBox(2.5,2.0,.16,.06),main,0,2.8,-2.52);put(geoBox(1.3,.6,.05),carGlass,0,3.0,-2.62);   // rear wall + small window
   put(RBox(2.5,1.45,1.9,.28),main,0,1.5,1.55);                                    // enclosed driver cab (lower)
   put(RBox(2.3,.55,.8,.2),main,0,1.85,2.3);                                       // front apron
   put(RBox(.8,1.0,.5,.15),main,0,1.05,2.6);                                       // nose fairing
@@ -1284,15 +1345,15 @@ function buildTuk(g,accent){
     put(RBox(.7,.2,1.7,.08),main,sd*1.3,1.58,-1.7);                               // rear mudguards
     put(geoBox(.12,.3,.22),carDark,sd*1.36,2.9,1.9);                              // side mirrors
     cyl(.05,.5,carDark,sd*1.22,2.45,1.95);                                        // mirror pillar / A-pillar base
-    [-2.4,.6].forEach(z=>cyl(.07,1.75,carDark,sd*1.25,2.65,z));                   // roof pillars
+    [-2.4,.6].forEach(z=>cyl(.07,2.2,carDark,sd*1.25,2.9,z));                   // roof pillars
   });
-  const ws=put(geoBox(2.35,1.15,.07),carGlass,0,2.85,1.95);ws.rotation.x=-.25;     // wide windshield
-  put(geoBox(2.45,.1,.1),carDark,0,3.45,1.8);                                     // windshield top frame
-  put(RBox(2.75,.3,4.9,.16),roofM,0,3.62,-.2);put(RBox(2.6,.16,.6,.08),roofM,0,3.55,2.25);   // long roof + visor
-  put(RBox(1.6,.2,.5,.08),accent,0,3.88,1.6);put(RBox(.9,.16,.4,.06),accent,0,3.86,.9);       // roof decoration
+  const ws=put(geoBox(2.35,1.45,.07),carGlass,0,3.0,1.95);ws.rotation.x=-.25;     // wide windshield
+  put(geoBox(2.45,.1,.1),carDark,0,3.78,1.8);                                     // windshield top frame
+  put(RBox(2.75,.3,4.9,.16),roofM,0,3.97,-.2);put(RBox(2.6,.16,.6,.08),roofM,0,3.9,2.25);   // long roof + visor
+  put(RBox(1.6,.2,.5,.08),accent,0,4.23,1.6);put(RBox(.9,.16,.4,.06),accent,0,4.21,.9);       // roof decoration
   put(RBox(2.2,.4,.9,.08),seat,0,1.98,-1.7);put(RBox(2.2,.85,.2,.08),seat,0,2.4,-2.3);          // passenger bench
-  put(RBox(1.0,.35,.8,.06),seat,0,2.3,.9);                                       // driver seat
-  cyl(.06,1.4,carDark,0,2.7,1.45,0,Math.PI/2);                                    // handlebar
+  put(RBox(1.0,.35,.8,.06),seat,0,1.35,.9);                                       // driver seat
+  cyl(.06,1.4,carDark,0,2.5,1.6,0,Math.PI/2);                                    // handlebar
   const wheels=[addWheel(root,0,.68,2.95,.68,.45,true),addWheel(root,1.3,.74,-1.7,.74,.55,false),addWheel(root,-1.3,.74,-1.7,.74,.55,false)];
   return{hl:3.1,hw:1.45,wb:4.6,wheels,plateY:1.25,plateZ:-3.08,plateBack:true};
 }
@@ -1353,7 +1414,7 @@ function carBlocked(c,mx,mz){
 function garLog(t){if(!t)return;const el=document.getElementById('gToast');el.textContent=t;el.classList.add('show');clearTimeout(garLog.h);garLog.h=setTimeout(()=>el.classList.remove('show'),3200)}
 // الروبوت بينزل من السيارة ويظهر في المكان المحدد.
 function exitCar(c,x,z,face){
-  GAR.driving=null;c.valet=false;c.manual=false;robot.visible=true;
+  GAR.driving=null;GAR.seatMan=false;robot.scale.setScalar(1);c.valet=false;c.manual=false;robot.visible=true;
   robot.position.set(x,0,z);heading=face;grounded=true;vy=0;
 }
 // يركّن السيارة في موقفها بالظبط (للروبوت-الخادم التلقائي)، والروبوت ينزل منها من ناحية الممر.
@@ -1397,11 +1458,13 @@ function enterCar(c){
 function enterManual(c){
   if(c.slot){c.slot.state='free';c.slot.car=null;c.slot=null}
   GAR.driving=c;c.manual=true;c.valet=true;c.claimed=false;c.ready=false;c.state='driven';c.path=[];c.i=0;c.gate=null;c.permit=false;c.why='';c.v=0;
-  robot.visible=false;GAR.valet.car=null;GAR.valet.path=[];GAR.thr=GAR.steer=0;
+  GAR.valet.car=null;GAR.valet.path=[];GAR.thr=GAR.steer=0;act=null;
+  const P=robot.position;GAR.seatEnd={x:P.x,z:P.z,h:heading};GAR.seatMan=true;GAR.seatK=0;GAR.seatDir=1;GAR.seatStarted=false;SFX.door();
 }
 // يجرّب ينزل من المركبة: لو داخل موقف بتتركن، لو بعد بوابة الخروج صاحبها يمشي بيها، غير كده تفضل مكانها.
 function exitManual(){
   const c=GAR.driving;if(!c||!c.manual)return;
+  if(GAR.seatDir<0)return;
   if(Math.abs(c.v)>1.2){garLog('Stop the vehicle first');return}
   const s=GAR.slots.find(s=>s.state==='free'&&Math.abs(c.x-s.x)<2.4&&Math.abs(c.z-s.z)<4.3&&(Math.abs(wrapA(c.h-(s.row?0:Math.PI)))<.55||Math.abs(wrapA(c.h-(s.row?Math.PI:0)))<.55));
   c.v=0;c.manual=false;c.valet=false;
@@ -1414,11 +1477,11 @@ function exitManual(){
   const tries=[[-f.x,-f.z,c.hl+1.7],[r.x,r.z,c.hw+1.5],[-r.x,-r.z,c.hw+1.5],[f.x,f.z,c.hl+1.7]];
   let px=c.x-f.x*(c.hl+1.7),pz=c.z-f.z*(c.hl+1.7);
   for(const [dx,dz,d] of tries){const x=c.x+dx*d,z=c.z+dz*d;if(groundAt(x,z)<.6){px=x;pz=z;break}}
-  exitCar(c,px,pz,c.h);
+  GAR.seatEnd={x:px,z:pz,h:c.h};GAR.seatDir=-1;SFX.door();SFX.engineOff();
 }
 // زر Enter: لو الروبوت سايق ينزل، وإلا يركب أقرب مركبة قريبة (يرجّع true لو عمل حاجة).
 function tryDrive(){
-  if(GAR.driving){if(!GAR.driving.manual)return false;exitManual();return true}
+  if(GAR.driving){if(!GAR.driving.manual)return GAR.seatMan;exitManual();return true}
   const n=nearVehicle();if(!n)return false;
   enterManual(n);return true;
 }
@@ -1462,9 +1525,15 @@ function driveCar(c,dt){
   const nh=c.h-c.v/c.wb*Math.tan(c.steer)*dt;
   const nx=c.x+Math.sin(nh)*c.v*dt,nz=c.z+Math.cos(nh)*c.v*dt;
   if(Math.abs(c.v)>.01&&vehicleHits(c,nx,nz,nh)){
-    if(Math.abs(c.v)>3)SFX.land(Math.min(12,Math.abs(c.v)*1.2));
+    const sp=Math.abs(c.v);
+    if(sp>2&&GAR.t>(c.crashCd||0)){c.crashCd=GAR.t+.35;const k=Math.min(1,sp/9);SFX.crash(k);GAR.shake=Math.max(GAR.shake,.2+.5*k);crashFx(c,k)}
     c.v*=-.2;
   }else{c.h=nh;c.x=nx;c.z=nz}
+  // صرير الإطارات (فرملة جامدة أو لفّة حادة بسرعة)، تنبيه رجوع، ودخان العادم.
+  GAR.skidT-=dt;GAR.beepT-=dt;GAR.exT-=dt;
+  if(GAR.skidT<=0&&((thr<-.5&&c.v>5)||(Math.abs(c.steer)>.5&&Math.abs(c.v)>6))){GAR.skidT=.45;SFX.skid(Math.min(1,Math.abs(c.v)/top))}
+  if(c.v<-.5&&GAR.beepT<=0){GAR.beepT=.7;SFX.beep()}
+  if(GAR.exT<=0&&Math.abs(thr)>.2){GAR.exT=.09;const bx=c.x-Math.sin(c.h)*(c.hl-.2),bz=c.z-Math.cos(c.h)*(c.hl-.2);fx(bx+(Math.random()-.5)*.4,.7,bz+(Math.random()-.5)*.4,-Math.sin(c.h)*.8,.8,-Math.cos(c.h)*.8,c.type==='tuk'?0x4a4d57:0x9aa0ae,.2,.9,.7,0)}
   const step=c.v*dt;
   c.wheels.forEach(w=>{w.roll.rotation.x+=step/w.r;if(w.st)w.st.rotation.y=-c.steer});
   c.group.position.set(c.x,0,c.z);c.group.rotation.y=c.h;
@@ -1472,7 +1541,7 @@ function driveCar(c,dt){
 
 // يحرّك مركبة واحدة: يمشي على المسار (للتلقائي)، يفرمل لو في عائق، يستنى البوابة، يركّن ويخرج.
 function carStep(c,dt){
-  if(c.state==='driven'){if(c.manual&&GAR.driving===c)driveCar(c,dt);return}
+  if(c.state==='driven'){if(c.manual&&GAR.driving===c){if(GAR.seatK<1)c.v=0;else driveCar(c,dt)}return}
   if(c.gate&&c.x>c.gate.x+c.hl+1.3){c.gate=null;c.permit=false}
   if(c.state==='parked'){
     if(!c.ready&&GAR.t>=c.leaveAt){c.ready=true;c.askAt=c.leaveAt;garLog('An owner is back for a vehicle — look for the orange arrow')}
@@ -1539,17 +1608,41 @@ function garageUpdate(dt){
     }
     c.px=c.x;
     const need=needsAttention(c);c.mark.visible=need;
-    if(need){c.mark.position.set(0,(c.type==='tuk'?4.4:4.7)+Math.sin(GAR.t*4)*.3,0);c.mark.rotation.y+=dt*2}
+    if(need){c.mark.position.set(0,(c.type==='tuk'?4.9:4.7)+Math.sin(GAR.t*4)*.3,0);c.mark.rotation.y+=dt*2}
   });
   for(let i=GAR.cars.length-1;i>=0;i--)if(GAR.cars[i].state==='gone'){removeCar(GAR.cars[i]);GAR.cars.splice(i,1)}
-  if(GAR.driving)robot.visible=false;
+  if(GAR.driving&&!GAR.seatMan)robot.visible=false;
+  if(GAR.driving&&GAR.seatMan){
+    if(GAR.seatDir>0){GAR.seatK=Math.min(1,GAR.seatK+dt/.6);if(GAR.seatK>=1&&!GAR.seatStarted){GAR.seatStarted=true;SFX.start()}}
+    else{GAR.seatK-=dt/.5;if(GAR.seatK<=0){const c=GAR.driving,e=GAR.seatEnd;exitCar(c,e.x,e.z,e.h)}}
+  }
+  const DM=GAR.driving&&GAR.driving.manual&&GAR.seatK>=1?GAR.driving:null;
+  if(DM)SFX.engine(DM.type==='tuk',DM.v/(DM.type==='tuk'?7.5:11),GAR.thr);else SFX.engineOff();
+  const hk=DM?1.5:0;hlLight.intensity+=(hk-hlLight.intensity)*Math.min(1,dt*6);
+  if(DM){const sn=Math.sin(DM.h),cs=Math.cos(DM.h);hlLight.position.set(DM.x+sn*(DM.hl-.3),1.4,DM.z+cs*(DM.hl-.3));hlLight.target.position.set(DM.x+sn*(DM.hl+14),0,DM.z+cs*(DM.hl+14))}
+  fxUpdate(dt);
   const free=GAR.slots.filter(s=>s.state==='free').length;
   if(free!==GAR.sign){GAR.sign=free;drawSign(free)}
   garagePrompt();
   GAR.uiT-=dt;if(GAR.uiT<=0){GAR.uiT=.25;if(GAR.inspect)carInfo(GAR.inspect)}
 }
 // لو الروبوت سايق مركبة، مكانه يبقى مكانها (والكاميرا تتبعها).
-function garageSeat(P){const c=GAR.driving;if(c){P.x=c.x;P.z=c.z;P.y=0}}
+function garageSeat(P){
+  const c=GAR.driving;if(!c||!GAR.seatMan)return;
+  const S=SEAT[c.type],sn=Math.sin(c.h),cs=Math.cos(c.h),e=GAR.seatEnd;
+  const sx=c.x+S.x*cs+S.z*sn,sz=c.z-S.x*sn+S.z*cs,sy=S.hip-1.55*S.k,k=ease(clamp(GAR.seatK,0,1));
+  P.x=e.x+(sx-e.x)*k;P.z=e.z+(sz-e.z)*k;P.y=sy*k+Math.sin(Math.PI*k)*.9;
+  grounded=true;vy=0;vaulting=false;
+  robot.scale.setScalar(1+(S.k-1)*k);heading=e.h+wrapA(c.h-e.h)*k;
+}
+// وضعية الروبوت وهو قاعد: رجليه مثنية، إيديه على الدريكسيون وبتلف مع التوجيه، ودماغه بتبص جهة اللفّ.
+function garagePose(){
+  if(!GAR.driving||!GAR.seatMan)return;
+  const k=ease(clamp(GAR.seatK,0,1)),lp=(o,key,t)=>{o.rotation[key]+=(t-o.rotation[key])*k},st=GAR.driving.manual?GAR.steer:0;
+  lp(legL.hp,'x',-1.5);lp(legR.hp,'x',-1.5);lp(legL.kn,'x',1.5);lp(legR.kn,'x',1.5);
+  lp(armL.sh,'x',-1.15-st*.3);lp(armR.sh,'x',-1.15+st*.3);lp(armL.sh,'z',.12);lp(armR.sh,'z',-.12);lp(armL.el,'x',-.5);lp(armR.el,'x',-.5);
+  lp(body,'x',-.05);lp(head,'y',-st*.35);body.position.y*=1-k;
+}
 // يبعد الروبوت عن مجسّمات المركبات (الروبوت ما يعديش من جوّاها).
 function garagePush(P){
   if(GAR.driving||P.y>2.6)return;
@@ -1582,7 +1675,8 @@ function nearVehicle(){
 // زر على الشاشة بنمط GTA: "Enter — Drive Sedan" لما الروبوت يقرب من مركبة، و"Enter — Get out" مع السرعة وهو سايق.
 function garagePrompt(){
   const el=document.getElementById('gPrompt'),d=GAR.driving;let html='';
-  if(d&&d.manual){
+  if(d&&d.manual&&GAR.seatK<1){}
+  else if(d&&d.manual){
     const s=GAR.slots.find(s=>Math.abs(d.x-s.x)<2.4&&Math.abs(d.z-s.z)<4.3&&(Math.abs(wrapA(d.h-(s.row?0:Math.PI)))<.55||Math.abs(wrapA(d.h-(s.row?Math.PI:0)))<.55));
     html='<kbd>Enter</kbd> Get out <small>'+Math.round(Math.abs(d.v)*4)+' km/h'+(s&&s.state==='free'?' · aligned in '+s.id+' ✓':'')+'</small>';
   }else if(!d){const n=nearVehicle();if(n)html='<kbd>Enter</kbd> Drive '+VEH_NAME[n.type]+' <small>'+n.plate+'</small>'}
@@ -1819,6 +1913,8 @@ function update(dt){
     legL.kn.rotation.x+=c*1.9;legR.kn.rotation.x+=c*1.9;
   }
 
+  garagePose();
+
   // --- special moves ---
   if(act){
     actT+=dt;const D=act==='dance'?danceLen():ACTIONS[act],u=clamp(actT/D,0,1);
@@ -1896,7 +1992,10 @@ function updateCamera(dt){
     camTarget.x+Math.sin(az)*Math.cos(el)*dist,
     camTarget.y+Math.sin(el)*dist,
     camTarget.z+Math.cos(az)*Math.cos(el)*dist);
+  if(GAR.shake>.002){camera.position.x+=(Math.random()-.5)*GAR.shake;camera.position.y+=(Math.random()-.5)*GAR.shake;GAR.shake*=Math.pow(.02,dt)}
   camera.lookAt(camTarget);
+  const fv=46+(GAR.driving&&GAR.driving.manual?Math.min(10,Math.abs(GAR.driving.v)*1.1):0);
+  if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix()}
   sky.position.copy(camera.position);
   sun.position.set(robot.position.x+6,12,robot.position.z+8);sun.target.position.copy(robot.position);
 }
