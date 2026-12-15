@@ -315,9 +315,10 @@ h3{font-weight:600}
       <h3>How the simulation works</h3>
       <table>
         <tr><th>Part</th><th>Implementation</th></tr>
-        <tr><td>Vehicles</td><td>Sedan, hatchback, SUV, pickup and a <b>three-wheel Egyptian tuk-tuk</b> (black body, enclosed cab, wide windshield, coloured stripe) — real side profiles extruded with bevels, glass, lights, plates and spinning wheels</td></tr>
+        <tr><td>Vehicles</td><td>Sedan, SUV, pickup, two <b>supercars</b> (open-cockpit wedge and GT coupe) and a <b>three-wheel Egyptian tuk-tuk</b> (black body, enclosed cab, wide windshield, coloured stripe) — real side profiles extruded with bevels, glass, lights, plates and spinning wheels</td></tr>
         <tr><td>Scale</td><td>Sized against the robot: a car is about 9 units long, the robot is about 4 units tall</td></tr>
         <tr><td>Driving</td><td>A simple car model: speed, steering angle and wheelbase (a "bicycle model"); collisions use rotated rectangles (SAT)</td></tr>
+        <tr><td>World</td><td>The arena is now the centre of a large map: a highway leads east to a green meadow with <b>Garage B</b> (8 more slots, self-service) and west to a desert. Vehicles collide with trees, rocks, curbs and gates.</td></tr>
         <tr><td>Slots</td><td>8 slots: <code>free / reserved / occupied</code>, detected from the vehicle's position and angle</td></tr>
         <tr><td>Gates</td><td>Barrier arms on pivots — the same hierarchical-joint idea as the robot's arm</td></tr>
         <tr><td>Fees</td><td>Counted when the vehicle crosses the exit line, from the simulated parking time</td></tr>
@@ -330,7 +331,7 @@ h3{font-weight:600}
         <tr><td><kbd>Enter</kbd> (or <kbd>P</kbd>)</td><td>Get in / out of the nearest vehicle</td></tr>
         <tr><td><kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd></td><td>Gas, brake / reverse, steer (the camera follows behind)</td></tr>
         <tr><td><kbd>H</kbd></td><td>Horn (each vehicle has its own horn and engine sound)</td></tr>
-        <tr><td><kbd>R</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Car radio on/off · previous / next station. Plays by default when you get in; live Egyptian stations plus an <b>offline</b> station (old public-domain recordings with station jingles) that takes over when there is no internet</td></tr>
+        <tr><td><kbd>R</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Car radio on/off · previous / next station. Plays by default when you get in. Everything is offline: stations invented for this project (music generated live with Web Audio — mahraganat, shaabi trap, a lounge channel) plus a channel of old public-domain recordings</td></tr>
         <tr><td>Click a vehicle</td><td>See its type, plate, slot, stay time and fee</td></tr>
         <tr><td><kbd>V</kbd> — <b>Auto valet</b></td><td>Optional: the robot walks to vehicles that need a driver and parks / retrieves them by itself</td></tr>
       </table>
@@ -489,8 +490,8 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const FOG=0x0a1431;
-scene.fog=new THREE.Fog(FOG,45,130);
-const camera=new THREE.PerspectiveCamera(46,1,.1,300);
+scene.fog=new THREE.Fog(FOG,70,270);
+const camera=new THREE.PerspectiveCamera(46,1,.1,420);
 
 /* ---- canvas textures ---- */
 // يرسم على canvas صغير ويحوّله لـ texture جاهزة تتحط على أي مجسّم.
@@ -552,9 +553,27 @@ scene.add(sun);scene.add(sun.target);
 const rim=new THREE.PointLight(0x00e5ff,.35,30);rim.position.set(-7,7,-7);scene.add(rim);
 
 /* ---- floor ---- */
-const ARENA=40;
-const floor=new THREE.Mesh(new THREE.CircleGeometry(120,64),new THREE.MeshStandardMaterial({color:0x0b1226,roughness:.7,metalness:.3}));
-floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const ARENA=40;          // the glowing tech platform in the middle
+const WORLD=250;         // playable world radius (meadow to the east, desert to the west)
+// العالم الكبير: أرض واطية بألوان على الرؤوس (low-poly): صحرا غرب، مرج أخضر شرق، ونص الخريطة قاعدة الروبوت الليلية.
+const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const hash2=(x,z)=>{const q=Math.sin(x*127.1+z*311.7)*43758.5453;return q-Math.floor(q)};
+const floor=(()=>{
+  const N=170,g=new THREE.PlaneGeometry(WORLD*2+60,WORLD*2+60,N,N);g.rotateX(-Math.PI/2);
+  const pos=g.attributes.position,col=new Float32Array(pos.count*3),base=[.045,.07,.15],sand=[.8,.62,.34],sand2=[.68,.5,.27],gr=[.14,.5,.16],gr2=[.09,.38,.14];
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i),n=hash2(Math.round(x/3.5),Math.round(z/3.5)),n2=hash2(x*.07,z*.07);
+    const wg=sstep(55,110,x),ws=sstep(55,110,-x),c=[0,0,0];
+    for(let k=0;k<3;k++){
+      const g1=gr[k]*(1-n2)+gr2[k]*n2,s1=sand[k]*(1-n2)+sand2[k]*n2;
+      c[k]=(base[k]*(1-wg-ws)+g1*wg+s1*ws)*(.9+.2*n);
+    }
+    col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,emissive:0x0c1014,emissiveIntensity:.35}));
+  m.position.y=-.02;m.receiveShadow=true;scene.add(m);return m;
+})();
 const arena=new THREE.Mesh(new THREE.CircleGeometry(ARENA,96),new THREE.MeshStandardMaterial({map:arenaTex,roughness:.6,metalness:.35}));
 arena.rotation.x=-Math.PI/2;arena.position.y=.01;arena.receiveShadow=true;scene.add(arena);
 const grid=new THREE.GridHelper(ARENA*2,ARENA,0x2a7fa0,0x24407a);grid.position.y=.02;
@@ -575,6 +594,7 @@ pulse.rotation.x=-Math.PI/2;pulse.position.y=.04;scene.add(pulse);
 const pillars=[];
 for(let i=0;i<28;i++){
   const a=i/28*Math.PI*2,h=3+(i%4)*1.6,rad=ARENA+6;
+  if(Math.abs(Math.sin(a)*rad-23.25)<7&&Math.abs(Math.cos(a))>.5)continue;   // keep the highway clear
   const g=new THREE.Group();g.position.set(Math.cos(a)*rad,0,Math.sin(a)*rad);
   const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,h,1.2),new THREE.MeshStandardMaterial({color:0x1a2753,metalness:.5,roughness:.5,envMapIntensity:.5}));
   b.position.y=h/2;b.castShadow=true;b.receiveShadow=true;g.add(b);
@@ -830,6 +850,8 @@ const SFX=(()=>{
     hatch :{base:58,top:185,sq:1.0,lp:520,lpR:1500,lfo:'sine',  l0:7, l1:15,depth:.16,gear:5,gain:.11,ns:.09},   // small buzzy engine
     suv   :{base:29,top:96, sq:.4,lp:300,lpR:800, lfo:'sine',   l0:4, l1:9, depth:.22,gear:5,gain:.15,ns:.12},   // deep V6 burble
     pickup:{base:25,top:78, sq:.5,lp:360,lpR:700, lfo:'square', l0:11,l1:26,depth:.40,gear:5,gain:.15,ns:.16},   // diesel clatter
+    wedge :{base:58,top:270,sq:.9,lp:900,lpR:2600,lfo:'sine',l0:9,l1:22,depth:.07,gear:6,gain:.12,ns:.08},   // high-revving exotic engine
+    gt    :{base:46,top:200,sq:.7,lp:600,lpR:1800,lfo:'sine',l0:7,l1:16,depth:.12,gear:6,gain:.13,ns:.09},   // V8 howl
     tuk   :{base:30,top:104,sq:.7,lp:520,lpR:950, lfo:'sawtooth',l0:8,l1:27,depth:.58,gear:3,gain:.17,ns:.12}    // single-cylinder putt-putt
   };
   let eng=null;
@@ -864,6 +886,7 @@ const SFX=(()=>{
   }
   return{
     init,engine,engineOff,
+    get ctx(){return ctx},get master(){return master},get buf(){return buf},get usable(){return ok()},
     // يرجّع هل الصوت مكتوم ولا لأ.
     get muted(){return muted},
     // يبدّل بين كتم الصوت وتشغيله.
@@ -900,6 +923,7 @@ const SFX=(()=>{
     horn(type){
       if(type==='tuk'){tone(640,.11,{type:'sawtooth',vol:.07});tone(760,.3,{type:'sawtooth',vol:.07,delay:.14});noise(.4,{f:1700,q:5,vol:.05})}
       else if(type==='hatch'){tone(554,.16,{type:'square',vol:.08});tone(554,.16,{type:'square',vol:.08,delay:.2})}
+      else if(type==='wedge'||type==='gt'){tone(698,.22,{type:'square',vol:.08});tone(880,.22,{type:'square',vol:.07})}
       else if(type==='suv'){tone(311,.5,{type:'square',vol:.09});tone(392,.5,{type:'square',vol:.08})}
       else if(type==='pickup'){tone(196,.6,{type:'sawtooth',vol:.09});tone(247,.6,{type:'sawtooth',vol:.08});noise(.5,{f:600,q:2,vol:.04})}
       else{tone(392,.32,{type:'square',vol:.09});tone(494,.32,{type:'square',vol:.08})}
@@ -921,6 +945,7 @@ const SFX=(()=>{
     // تشغيل المحرك: التوك توك بيكحّ كام مرة، البيك أب ديزل بمارش طويل، والباقي مارش عادي.
     start(type){
       if(type==='tuk'){for(let i=0;i<3;i++){tone(70+i*12,.12,{type:'square',f2:110,vol:.09,delay:i*.14});noise(.1,{f:250,f2:500,vol:.1,delay:i*.14})}tone(60,.3,{type:'sawtooth',f2:100,vol:.07,delay:.45})}
+      else if(type==='wedge'||type==='gt'){tone(90,.25,{type:'sawtooth',f2:300,vol:.1});tone(120,.35,{type:'sawtooth',f2:420,vol:.1,delay:.28});noise(.6,{f:400,f2:1500,vol:.1})}
       else if(type==='pickup'){tone(60,.7,{type:'sawtooth',f2:130,vol:.1});noise(.7,{f:250,f2:600,vol:.14});noise(.3,{f:900,q:3,vol:.06,delay:.5})}
       else{tone(85,.4,{type:'sawtooth',f2:170,vol:.1});noise(.35,{f:300,f2:700,vol:.12});tone(60,.25,{type:'square',f2:110,vol:.06,delay:.35})}
     },
@@ -1224,7 +1249,7 @@ const SIM_MIN=10;       // simulated minutes per real second
 const FEE_HOUR=10;      // fee in EGP for every started hour
 const HOME={x:-16.5,z:17};                       // where the auto-valet robot waits when there is no work
 const CAR_COLORS=[0xd94a4a,0x3f7fe0,0xe8c547,0x35b57a,0xe8e8ee,0x8a5be0,0xe0813a,0x2a2f3d,0x39c4d6];
-const GAR={cars:[],slots:[],gates:{},inCount:0,out:0,revenue:0,auto:true,valetAuto:false,driving:null,nextId:0,spawnT:1.5,t:0,clock:8*60,promptHtml:'',inspect:null,uiT:0,sign:-1,thr:0,steer:0,
+const GAR={cars:[],slots:[],gates:{},inCount:0,out:0,revenue:0,auto:true,valetAuto:false,driving:null,nextId:0,spawnT:1.5,t:0,clock:8*60,promptHtml:'',inspect:null,uiT:0,sign:-1,signB:-1,thr:0,steer:0,
   valet:{car:null,path:[],st:0,lx:0,lz:0,stuck:0}};
 
 // يحوّل زاوية لأقصر فرق بين -π و π.
@@ -1233,13 +1258,13 @@ const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const clockStr=()=>{const m=Math.floor(GAR.clock)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 
 // يرسم أرضية الجراج: أسفلت + خطوط المواقف + أرقامها + خط المنتصف.
-const garageFloorTex=canvasTex(848,1036,(g,w,h)=>{
+const makeGarageTex=(L1,L2)=>canvasTex(848,1036,(g,w,h)=>{
   g.fillStyle='#161d30';g.fillRect(0,0,w,h);
   const px=40,X=x=>(x-GX0)*px,Z=z=>(z-GZ0)*px;
   g.strokeStyle='rgba(235,240,255,.75)';g.lineWidth=4;g.fillStyle='rgba(235,240,255,.5)';
   g.font='600 38px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
-  [[ROW_A,'A'],[ROW_B,'B']].forEach(([zc,L])=>{
-    const za=zc-4.5,zb=zc+4.5,back=L==='A'?za:zb;
+  [[ROW_A,L1],[ROW_B,L2]].forEach(([zc,L])=>{
+    const za=zc-4.5,zb=zc+4.5,back=L===L1?za:zb;
     for(let j=0;j<=SLOT_N;j++){const x=X(-SLOT_W*SLOT_N/2+j*SLOT_W);g.beginPath();g.moveTo(x,Z(za));g.lineTo(x,Z(zb));g.stroke()}
     g.beginPath();g.moveTo(X(-SLOT_W*SLOT_N/2),Z(back));g.lineTo(X(SLOT_W*SLOT_N/2),Z(back));g.stroke();
     for(let j=0;j<SLOT_N;j++)g.fillText(L+(j+1),X(-7.5+j*SLOT_W),Z(zc));
@@ -1247,6 +1272,7 @@ const garageFloorTex=canvasTex(848,1036,(g,w,h)=>{
   g.strokeStyle='rgba(255,200,60,.55)';g.lineWidth=5;g.setLineDash([30,26]);
   g.beginPath();g.moveTo(0,Z(Z0));g.lineTo(w,Z(Z0));g.stroke();
 },true);
+const garageFloorTex=makeGarageTex('A','B');
 const garageFloor=new THREE.Mesh(new THREE.PlaneGeometry(GX1-GX0,GZ1-GZ0),new THREE.MeshStandardMaterial({map:garageFloorTex,roughness:.85,metalness:.1}));
 garageFloor.rotation.x=-Math.PI/2;garageFloor.position.set(0,.04,(GZ0+GZ1)/2);garageFloor.receiveShadow=true;scene.add(garageFloor);
 const garageRoad=new THREE.Mesh(new THREE.PlaneGeometry(66,6),new THREE.MeshStandardMaterial({color:0x141a2b,roughness:.9,metalness:.05}));
@@ -1274,21 +1300,104 @@ makeGate('out',OUT_X,Z0+2.5,-1,12.6,27);
 
 // لوحة "FREE n / FULL" فوق كشك الدخول.
 const signTex=canvasTex(256,128,()=>{});
+let signTexB=null;
 const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));
 signMesh.position.set(-12.6,5.6,27);signMesh.rotation.y=-Math.PI/2;scene.add(signMesh);
 const signPost=new THREE.Mesh(new THREE.BoxGeometry(.18,1.6,.18),new THREE.MeshStandardMaterial({color:0x445066}));signPost.position.set(-12.6,4.0,27);scene.add(signPost);
 // يرسم اللوحة: عدد المواقف الفاضية بالأخضر أو FULL بالأحمر.
-function drawSign(n){
-  const g=signTex.image.getContext('2d');
+function drawSign(n,tex){
+  const g=tex.image.getContext('2d');
   g.fillStyle='#070b16';g.fillRect(0,0,256,128);g.strokeStyle='#223058';g.lineWidth=6;g.strokeRect(3,3,250,122);
   g.textAlign='center';g.textBaseline='middle';
   g.fillStyle=n?'#37ff8a':'#ff4b4b';g.font='700 64px Inter,system-ui,sans-serif';g.fillText(n?String(n):'FULL',128,50);
   g.fillStyle='#93a1c9';g.font='600 26px Inter,system-ui,sans-serif';g.fillText(n?'FREE SLOTS':'NO ENTRY',128,102);
-  signTex.needsUpdate=true;
+  tex.needsUpdate=true;
+}
+
+
+/* ---------- the wider world: a highway, a green meadow (east), a desert (west) and Garage B ---------- */
+let rs=20240607;const wr=()=>(rs=(rs*16807)%2147483647)/2147483647;
+const LOT_B_X=150;
+// أسفلت الطريق السريع الطويل بخط أصفر متقطع.
+{
+  const rt=canvasTex(256,64,(g,w,h)=>{g.fillStyle='#161b2b';g.fillRect(0,0,w,h);g.fillStyle='rgba(235,240,255,.7)';g.fillRect(0,2,w,3);g.fillRect(0,h-5,w,3);g.fillStyle='rgba(255,200,60,.75)';g.fillRect(0,h/2-2,w*.5,4)},true);
+  rt.wrapS=THREE.RepeatWrapping;rt.repeat.set(WORLD*2/16,1);
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(WORLD*2,6.4),new THREE.MeshStandardMaterial({map:rt,roughness:.9,metalness:.05}));
+  road.rotation.x=-Math.PI/2;road.position.set(0,.025,Z0);road.receiveShadow=true;scene.add(road);
+}
+// يعمل مكان فاضي يصلح لشجرة/صخرة: بعيد عن الطريق والجراجين وعن منصة الروبوت.
+const freeSpot=(x,z,r)=>Math.abs(z-Z0)>8+r&&Math.hypot(x,z)>ARENA+10&&!(x>128&&x<172&&z>0&&z<48);
+const dummy=new THREE.Object3D();
+// يوزّع نسخ من شكل واحد (InstancedMesh) في أماكن عشوائية ويضيف لها عوائق للتصادم لو h>0.
+function scatter(geo,mat,n,xr,zr,r,scaleFn,colFn,obs){
+  const im=new THREE.InstancedMesh(geo,mat,n);im.castShadow=true;im.receiveShadow=true;let k=0;
+  for(let t=0;t<n*6&&k<n;t++){
+    const x=xr[0]+wr()*(xr[1]-xr[0]),z=zr[0]+wr()*(zr[1]-zr[0]);if(!freeSpot(x,z,r))continue;
+    const sc=scaleFn(),ry=wr()*6.28;
+    dummy.position.set(x,sc.y||0,z);dummy.rotation.set(0,ry,0);dummy.scale.set(sc.x,sc.h,sc.z||sc.x);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);
+    if(colFn)im.setColorAt(k,colFn());
+    if(obs)OBS.push({x0:x-obs.w*sc.x,x1:x+obs.w*sc.x,z0:z-obs.w*sc.x,z1:z+obs.w*sc.x,h:obs.h});
+    k++;
+  }
+  im.count=k;scene.add(im);return im;
+}
+// 🌳 المرج: جذوع وأشجار مخروطية بدرجات أخضر، وزهور صغيرة.
+{
+  const E=[70,245],Zr=[-235,235];
+  const tr=scatter(new THREE.CylinderGeometry(.3,.4,2.4,6).translate(0,1.2,0),new THREE.MeshStandardMaterial({color:0x6b4a2b,roughness:.9}),150,E,Zr,2,()=>{const s=.8+wr()*.7;return{x:s,h:s}},null,{w:.55,h:3});
+  const lf=scatter(new THREE.ConeGeometry(1.8,3.8,7).translate(0,4.2,0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85}),150,E,Zr,2,()=>{const s=.8+wr()*.7;return{x:s,h:s}},()=>new THREE.Color().setHSL(.28+wr()*.07,.55,.28+wr()*.12));
+  // نفس مواضع الجذوع للأوراق: بنعيد استخدام نفس seed بعمل نسخة مطابقة
+  for(let i=0;i<tr.count;i++){const m=new THREE.Matrix4();tr.getMatrixAt(i,m);lf.setMatrixAt(i,m)}lf.count=tr.count;lf.instanceMatrix.needsUpdate=true;
+  const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.18,6,5),new THREE.MeshBasicMaterial({color:0xffffff}),420);let k=0;
+  for(let t=0;t<2000&&k<420;t++){const x=65+wr()*180,z=-235+wr()*470;if(!freeSpot(x,z,1))continue;dummy.position.set(x,.2,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(.7+wr()*.6);dummy.updateMatrix();fl.setMatrixAt(k,dummy.matrix);fl.setColorAt(k,new THREE.Color([0xff5d8f,0xffd23f,0xffffff,0xb07cff][k%4]));k++}
+  fl.count=k;scene.add(fl);
+  // بحيرة
+  const lake=new THREE.Mesh(new THREE.CircleGeometry(24,40),new THREE.MeshStandardMaterial({color:0x2a7fc8,roughness:.15,metalness:.3,emissive:0x0a2a55,emissiveIntensity:.5}));
+  lake.rotation.x=-Math.PI/2;lake.position.set(200,.03,-70);scene.add(lake);
+  for(let a=0;a<24;a++){const an=a/24*6.28;OBS.push({x0:200+Math.cos(an)*23-1,x1:200+Math.cos(an)*23+1,z0:-70+Math.sin(an)*23-1,z1:-70+Math.sin(an)*23+1,h:1})}   // shore stones so vehicles don't drive into the water
+}
+// 🏜️ الصحرا: نخيل وصبار وصخور وكثبان.
+{
+  const W=[-245,-70],Zr=[-235,235];
+  const pt=scatter(new THREE.CylinderGeometry(.22,.34,6,6).translate(0,3,0),new THREE.MeshStandardMaterial({color:0x8a6a45,roughness:.9}),55,W,Zr,2,()=>{const s=.8+wr()*.5;return{x:s,h:s}},null,{w:.6,h:4});
+  const leaf=new THREE.InstancedMesh(new THREE.BoxGeometry(.7,.09,3.4).translate(0,0,1.7),new THREE.MeshStandardMaterial({color:0x3f8a3a,roughness:.8}),pt.count*7);
+  const par=new THREE.Object3D(),ch=new THREE.Object3D();par.add(ch);ch.rotation.x=.55;
+  for(let i=0;i<pt.count;i++){const m=new THREE.Matrix4();pt.getMatrixAt(i,m);const p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();m.decompose(p,q,sc);
+    for(let j=0;j<7;j++){par.position.set(p.x,6*sc.y,p.z);par.rotation.set(0,j/7*6.28+i,0);par.scale.setScalar(sc.x);par.updateMatrixWorld(true);leaf.setMatrixAt(i*7+j,ch.matrixWorld)}}
+  leaf.castShadow=true;scene.add(leaf);
+  const cb=scatter(new THREE.CylinderGeometry(.45,.5,3.2,8).translate(0,1.6,0),new THREE.MeshStandardMaterial({color:0x3f8a4f,roughness:.85}),70,W,Zr,2,()=>{const s=.7+wr()*.7;return{x:s,h:s}},null,{w:.6,h:3});
+  const arm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.25,1.3,7).translate(0,0,0),new THREE.MeshStandardMaterial({color:0x3f8a4f,roughness:.85}),cb.count);
+  for(let i=0;i<cb.count;i++){const m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();cb.getMatrixAt(i,m);m.decompose(p,q,sc);dummy.position.set(p.x+(i%2?.75:-.75)*sc.x,1.9*sc.y,p.z);dummy.quaternion.copy(q);dummy.scale.copy(sc);dummy.updateMatrix();arm.setMatrixAt(i,dummy.matrix)}
+  arm.castShadow=true;scene.add(arm);
+  scatter(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true}),70,W,Zr,3,()=>{const s=.8+wr()*1.8;return{x:s,h:s*.7,y:s*.35}},()=>new THREE.Color().setHSL(.08+wr()*.03,.25,.3+wr()*.15),{w:.8,h:1.2});
+  const dn=new THREE.InstancedMesh(new THREE.SphereGeometry(1,18,10),new THREE.MeshStandardMaterial({color:0xd9b46a,roughness:1,emissive:0x1a1408,emissiveIntensity:.4}),26);let k=0;
+  for(let t=0;t<400&&k<26;t++){const x=-250+wr()*170,z=-235+wr()*470;if(Math.abs(z-Z0)<60||Math.hypot(x,z)<ARENA+40)continue;dummy.position.set(x,-1,z);dummy.rotation.set(0,wr()*3,0);dummy.scale.set(16+wr()*16,3+wr()*3,14+wr()*14);dummy.updateMatrix();dn.setMatrixAt(k++,dummy.matrix)}
+  dn.count=k;scene.add(dn);
+}
+// أعمدة إنارة على جنب الطريق.
+{
+  const lm=new THREE.InstancedMesh(new THREE.BoxGeometry(.25,6,.25).translate(0,3,0),new THREE.MeshStandardMaterial({color:0x4a5570,metalness:.5,roughness:.5}),24),
+        lb=new THREE.InstancedMesh(new THREE.SphereGeometry(.45,8,6),new THREE.MeshBasicMaterial({color:0xffe9a8}),24);let k=0;
+  for(let x=-230;x<=230&&k<24;x+=40){if(Math.abs(x)<ARENA+8||(x>120&&x<180))continue;dummy.position.set(x,0,Z0-4.6);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();lm.setMatrixAt(k,dummy.matrix);dummy.position.set(x,6.1,Z0-4.6);dummy.updateMatrix();lb.setMatrixAt(k,dummy.matrix);k++}
+  lm.count=lb.count=k;scene.add(lm,lb);
+}
+zoneLabel('◄ DESERT',-95,7,Z0-9);zoneLabel('MEADOW ►',95,7,Z0-9);zoneLabel('GARAGE B',LOT_B_X,8,6);zoneLabel('GARAGE A ◄ ►',0,9,Z0+9);
+// الجراج B: موقف في المرج، سواقة يدوية بس (من غير بوابات ولا زحمة)، بلوحة المواقف الفاضية.
+{
+  const tex=makeGarageTex('C','D'),fl=new THREE.Mesh(new THREE.PlaneGeometry(GX1-GX0,GZ1-GZ0),new THREE.MeshStandardMaterial({map:tex,roughness:.85,metalness:.1}));
+  fl.rotation.x=-Math.PI/2;fl.position.set(LOT_B_X,.04,(GZ0+GZ1)/2);fl.receiveShadow=true;scene.add(fl);
+  const X=LOT_B_X;
+  block(X,GZ0-.2,GX1-GX0+.8,.4,.45);block(X,GZ1+.2,GX1-GX0+.8,.4,.45);
+  [GX0-.2,GX1+.2].forEach(x=>{block(X+x,15.525,.4,10.45,.45);block(X+x,30.975,.4,10.45,.45)});
+  for(let r=0;r<2;r++)for(let i=0;i<SLOT_N;i++)GAR.slots.push({id:(r?'D':'C')+(i+1),x:X-7.5+i*SLOT_W,z:r?ROW_B:ROW_A,row:r,lot:'B',state:'free',car:null});
+  signTexB=canvasTex(256,128,()=>{});
+  const sm=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:signTexB,side:THREE.DoubleSide}));sm.position.set(X-12.6,5.6,27);sm.rotation.y=-Math.PI/2;scene.add(sm);
+  const sp=new THREE.Mesh(new THREE.BoxGeometry(.18,1.6,.18),new THREE.MeshStandardMaterial({color:0x445066}));sp.position.set(X-12.6,4.0,27);scene.add(sp);
 }
 
 /* ---------- vehicles: sedan, hatchback, SUV, pickup and the three-wheel tuk-tuk ---------- */
 const carGlass=new THREE.MeshStandardMaterial({color:0x6f8fb8,metalness:.3,roughness:.08,envMapIntensity:1.4,transparent:true,opacity:.3,depthWrite:false});   // see-through so the seated robot shows
+const carTint=new THREE.MeshStandardMaterial({color:0x0a1019,metalness:.6,roughness:.1,envMapIntensity:1.6,transparent:true,opacity:.8,depthWrite:false});   // tinted windows (the robot is only faintly visible)
 const carTire=new THREE.MeshStandardMaterial({color:0x101216,roughness:.92});
 const carRim=new THREE.MeshStandardMaterial({color:0xb7c0d2,metalness:.9,roughness:.25});
 const carDark=new THREE.MeshStandardMaterial({color:0x14171f,roughness:.6,metalness:.3});
@@ -1298,7 +1407,7 @@ const carPaints={};
 // اختصار لعمل صندوق بأبعاد معيّنة.
 const geoBox=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 // يرجّع خامة طلاء بلون معيّن (نسخة واحدة لكل لون).
-function carPaint(hex){return carPaints[hex]||(carPaints[hex]=new THREE.MeshStandardMaterial({color:hex,metalness:.6,roughness:.28,envMapIntensity:1}))}
+function carPaint(hex){return carPaints[hex]||(carPaints[hex]=new THREE.MeshPhysicalMaterial({color:hex,metalness:.55,roughness:.32,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.1}))}
 // يبني مجسّم من شكل جانبي (نقاط طول/ارتفاع) بحواف مدوّرة، مبثوق بعرض معيّن، ومتمركز على المحور.
 function profileGeo(pts,width,r,bev){
   const sh=new THREE.Shape(),n=pts.length,P=pts.map(([u,v])=>new THREE.Vector2(-u,v));
@@ -1316,12 +1425,18 @@ const VEH={
   sedan:{L:8.6,W:3.6,wb:2.8,wr:.8,body:[[-4.3,.62],[-4.3,1.55],[-3.7,1.88],[-2.4,1.98],[2.2,1.92],[3.6,1.72],[4.3,1.42],[4.3,.62]],cab:[[-2.5,1.92],[-1.7,3.05],[.9,3.05],[2.4,1.92]],roofY:3.02,roof:[-1.65,.85]},
   hatch:{L:7.4,W:3.5,wb:2.4,wr:.76,body:[[-3.7,.6],[-3.7,1.95],[-3.1,2.02],[2.0,1.9],[3.3,1.7],[3.7,1.38],[3.7,.6]],cab:[[-3.4,1.95],[-2.6,3.1],[.6,3.1],[2.1,1.92]],roofY:3.07,roof:[-2.55,.55]},
   suv:{L:8.8,W:3.8,wb:2.95,wr:.95,body:[[-4.4,.9],[-4.4,2.35],[2.9,2.3],[4.4,1.95],[4.4,.9]],cab:[[-4.15,2.3],[-3.95,3.55],[1.3,3.55],[2.9,2.3]],roofY:3.52,roof:[-3.9,1.25]},
+  wedge:{L:9.2,W:3.95,wb:2.9,wr:.82,ww:.9,open:true,
+    body:[[-4.6,.6],[-4.6,1.8],[-3.5,2.05],[-2.2,2.05],[-2.1,1.05],[.1,1.05],[.35,1.55],[2.9,1.2],[4.6,.88],[4.6,.6]],cab:[[-1.2,1.5],[-.2,2.1],[.2,2.1],[.9,1.55]],roofY:2.1,roof:[0,0]},
+  gt:{L:8.8,W:3.9,wb:2.85,wr:.84,ww:.8,tint:true,
+    body:[[-4.4,.6],[-4.4,1.45],[-3.9,1.85],[-2.3,2.0],[.3,1.9],[2.3,1.62],[3.8,1.32],[4.4,1.02],[4.4,.6]],cab:[[-2.9,1.95],[-1.9,2.7],[-.2,2.7],[1.3,1.88]],roofY:2.66,roof:[-1.85,-.1]},
   pickup:{L:9.2,W:3.7,wb:2.95,wr:.92,body:[[-4.6,.85],[-4.6,2.15],[-.85,2.15],[-.85,2.4],[2.2,2.36],[3.5,2.05],[4.6,1.7],[4.6,.85]],cab:[[-.7,2.35],[-.3,3.45],[1.5,3.45],[2.5,2.35]],roofY:3.42,roof:[-.25,1.45]}
 };
-const VEH_BAG=['sedan','sedan','sedan','hatch','hatch','suv','suv','pickup','tuk','tuk'];   // random mix (about 2 in 10 are tuk-tuks)
+const VEH_BAG=['sedan','sedan','suv','suv','pickup','tuk','tuk','wedge','wedge','gt','gt'];   // random mix: family cars, tuk-tuks and supercars
+const SUPER_COLORS=[0xffd200,0xff5a00,0xd90f1d,0x15b04a,0xf4f4f6,0x2c6bff];
+const TOP={tuk:7.5,wedge:17,gt:15},ACC={wedge:13,gt:12},topOf=c=>TOP[c.type]||11;   // random mix (about 2 in 10 are tuk-tuks)
 Object.assign(GAR,{seatMan:false,seatK:0,seatDir:1,seatEnd:null,seatStarted:false,shake:0,exT:0,skidT:0,beepT:0});
 // مكان قعدة السواق لكل نوع: x/z جوه المركبة، hip ارتفاع الحوض، k مقياس الروبوت وهو قاعد.
-const SEAT={sedan:{x:.75,z:-.45,hip:1.5,k:.55},hatch:{x:.75,z:-.8,hip:1.5,k:.55},suv:{x:.8,z:-.5,hip:1.65,k:.62},pickup:{x:.8,z:.55,hip:1.65,k:.6},tuk:{x:0,z:.45,hip:1.65,k:.78}};
+const SEAT={wedge:{x:.85,z:-1.0,hip:1.05,k:.42},gt:{x:.8,z:-.55,hip:1.35,k:.5},sedan:{x:.75,z:-.45,hip:1.5,k:.55},hatch:{x:.75,z:-.8,hip:1.5,k:.55},suv:{x:.8,z:-.5,hip:1.65,k:.62},pickup:{x:.8,z:.55,hip:1.65,k:.6},tuk:{x:0,z:.45,hip:1.65,k:.78}};
 // جسيمات (شرر ودخان وعادم): مجموعة جاهزة بتتعاد استخدامها.
 const FX=[],fxGeo=new THREE.SphereGeometry(.5,8,6);
 for(let i=0;i<80;i++){const m=new THREE.Mesh(fxGeo,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));m.visible=false;scene.add(m);FX.push({m,life:0,max:1,v:new THREE.Vector3(),g:0,s0:.2,s1:.2})}
@@ -1348,20 +1463,43 @@ function addWheel(g,x,y,z,r,w,steer){
 }
 // يبني سيارة (سيدان / هاتشباك / SUV / بيك أب) بشكل جانبي حقيقي وإضاءة وزجاج وعجلات.
 function buildCar(g,type,paint){
-  const V=VEH[type],{L,W}=V;
+  const V=VEH[type],{L,W}=V,sport=!!(V.open||V.ww);
   const put=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
-  put(profileGeo(V.body,W,.35,.14),paint,0,0,0);
-  put(profileGeo(V.cab,W-.5,.2,.1),carGlass,0,0,0);
-  const [r0,r1]=V.roof;put(profileGeo([[r0,V.roofY-.04],[r1,V.roofY-.04],[r1+.12,V.roofY+.1],[r0-.1,V.roofY+.1]],W-.4,.05,.05),paint,0,0,0);
-  const fy=type==='suv'||type==='pickup'?1.3:1.05;
-  put(geoBox(W-.15,.55,.5),carDark,0,fy-.15,L/2-.05);put(geoBox(W-.15,.55,.5),carDark,0,fy-.15,-L/2+.05);   // bumpers
+  put(profileGeo(V.body,W,V.open?.14:sport?.25:.35,V.open?.07:.14),paint,0,0,0);   // sharper edges on the wedge supercar
+  if(V.open){
+    // open cockpit: raked windshield, seats, headrests so the robot is clearly visible inside
+    const ws=put(geoBox(W-1.5,.07,1.1),carGlass,0,1.78,.4);ws.rotation.x=.75;
+    [-1,1].forEach(sd=>{put(geoBox(.1,.7,.08),carDark,sd*(W/2-.85),1.72,.35).rotation.x=.75;put(RBox(.95,.28,.8,.08),carDark,sd*.85,1.12,-1.0);put(RBox(.85,.7,.18,.06),carDark,sd*.85,1.45,-1.55)});
+    put(geoBox(W-.9,.18,.55),carDark,0,1.25,.22);                                      // dashboard hood
+    put(geoBox(W-.6,.1,1.1),paint,0,2.62,-4.1);[-1,1].forEach(sd=>put(geoBox(.1,.55,.4),carDark,sd*(W/2-.6),2.3,-4.1));   // rear wing + struts
+    [-1,1].forEach(sd=>{put(geoBox(.12,.38,1.8),carDark,sd*(W/2+.02),1.25,-1.9)});     // big side air intakes
+  }else{
+    put(profileGeo(V.cab,W-.5,.2,.1),V.tint||true?carTint:carGlass,0,0,0);
+    const [r0,r1]=V.roof;put(profileGeo([[r0,V.roofY-.04],[r1,V.roofY-.04],[r1+.12,V.roofY+.1],[r0-.1,V.roofY+.1]],W-.4,.05,.05),paint,0,0,0);
+  }
+  const fy=type==='suv'||type==='pickup'?1.3:sport?.82:1.05;
+  put(geoBox(W-.15,sport?.3:.55,sport?.9:.5),carDark,0,fy-(sport?.05:.15),L/2-.05);put(geoBox(W-.15,.55,.5),carDark,0,fy-.15,-L/2+.05);   // bumpers / splitter
   [-1,1].forEach(s=>{
-    put(geoBox(.95,.38,.3),carHead,s*(W/2-.85),fy+.55,L/2-.02);put(geoBox(.95,.34,.3),carTail,s*(W/2-.85),fy+.55,-L/2+.02);
-    put(geoBox(.35,.3,.5),paint,s*(W/2+.12),V.roofY-.55,V.cab[2][0]+.2);   // side mirrors
+    if(sport){
+      put(geoBox(1.25,.1,.5),carHead,s*(W/2-1.0),fy+.45,L/2-.35).rotation.y=s*.1;   // slim angular headlamps
+      put(geoBox(W-.5,.14,.08),carTail,0,fy+.75,-L/2+.02);                              // full-width tail strip
+      const ex=put(new THREE.CylinderGeometry(.16,.16,.5,10),carRim,s*.7,.75,-L/2-.12);ex.rotation.x=Math.PI/2;
+    }else{
+      put(geoBox(.95,.38,.3),carHead,s*(W/2-.85),fy+.55,L/2-.02);put(geoBox(.95,.34,.3),carTail,s*(W/2-.85),fy+.55,-L/2+.02);
+      put(geoBox(.95,.07,.05),carHead,s*(W/2-.85),fy+.82,L/2+.02);                      // DRL strip
+    }
+    put(geoBox(.35,.3,.5),paint,s*(W/2+.12),sport?V.roofY-.45:V.roofY-.55,V.cab[2][0]+.2);   // side mirrors
+    put(geoBox(.08,.12,.9),carDark,s*(W/2+.02),.72,0);                                    // side skirts
+    // door seams and handles
+    const dz=[V.cab[0][0]+.5,(V.cab[0][0]+V.cab[3][0])/2,V.cab[3][0]-.3];
+    if(!V.open){dz.slice(0,2).forEach(z=>put(geoBox(.03,.9,.04),carDark,s*(W/2+.01),1.55,z));put(geoBox(.05,.07,.4),carRim,s*(W/2+.03),1.78,dz[1]+.7)}
   });
-  put(geoBox(1.7,.5,.12),carDark,0,fy+.5,L/2);   // grille
-  const ww=V.W/2-.32,wheels=[];
-  [[ww,V.wb,1],[-ww,V.wb,1],[ww,-V.wb,0],[-ww,-V.wb,0]].forEach(([x,z,f])=>wheels.push(addWheel(g,x,V.wr,z,V.wr,.68,f)));
+  put(geoBox(sport?2.2:1.7,.5,.12),carDark,0,fy+.5,L/2);   // grille / air intake
+  const ww=V.W/2-.32,wr=V.wr,wd=V.ww||.68,wheels=[];
+  [[ww,V.wb,1],[-ww,V.wb,1],[ww,-V.wb,0],[-ww,-V.wb,0]].forEach(([x,z,f])=>{
+    wheels.push(addWheel(g,x,wr,z,wr,wd,f));
+    const arch=put(new THREE.CylinderGeometry(wr+.2,wr+.2,.12,22),carDark,Math.sign(x)*(W/2-.04),wr,z);arch.rotation.z=Math.PI/2;arch.castShadow=false;   // dark wheel arch
+  });
   return{hl:L/2,hw:W/2,wb:V.wb*2,wheels,plateY:fy-.15,plateZ:L/2};
 }
 // يبني توك توك مصري بثلاث عجلات (على طراز باجاج): جسم أسود بنوافذ مفتوحة وبدون جدران جانبية حوالين السواق (الرجلين باينين)، كابو أمامي مدوّر فوق العجلة الواحدة،
@@ -1429,14 +1567,14 @@ function spawnCar(force){
   const L='ABDEGHKLMNRSTWXZ',pl=()=>L[Math.floor(Math.random()*L.length)];
   const plate=pl()+pl()+pl()+' '+(1000+Math.floor(Math.random()*9000));
   const type=GAR.nextId===0?'tuk':VEH_BAG[Math.floor(Math.random()*VEH_BAG.length)];   // the very first vehicle is always a tuk-tuk
-  const col=type==='tuk'?[0xf2c230,0xf2c230,0x2f9e5b,0x2a6fd6,0xd94a4a,0xff8a1f][Math.floor(Math.random()*6)]:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)];
+  const col=type==='wedge'||type==='gt'?SUPER_COLORS[Math.floor(Math.random()*SUPER_COLORS.length)]:type==='tuk'?[0xf2c230,0xf2c230,0x2f9e5b,0x2a6fd6,0xd94a4a,0xff8a1f][Math.floor(Math.random()*6)]:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)];
   const m=makeVehicle(type,col,plate);
   const c={...m,id:++GAR.nextId,x:-32,z:Z0,h:Math.PI/2,v:0,steer:0,state:'queue',why:'',path:[{x:IN_STOP,z:Z0,wait:'in'}],i:0,slot:null,gate:null,permit:false,valet:false,manual:false,claimed:false,ready:false,askAt:undefined,plate,px:-32,parkedAt:0,leaveAt:0};
   c.group.position.set(c.x,0,c.z);c.group.rotation.y=c.h;scene.add(c.group);GAR.cars.push(c);return true;
 }
 // يحجز أول موقف فاضي للسيارة ويكمّل مسارها لحد الموقف (للروبوت-الخادم التلقائي) — يرجّع false لو الجراج مليان.
 function reserveSlot(c){
-  const s=GAR.slots.find(s=>s.state==='free');if(!s)return false;
+  const s=GAR.slots.find(s=>!s.lot&&s.state==='free');if(!s)return false;
   s.state='reserved';s.car=c;c.slot=s;
   const up=s.row===0,pre=s.x-6.5,path=[{x:-8.5,z:Z0}];
   if(pre>-8)path.push({x:pre,z:Z0});
@@ -1493,7 +1631,7 @@ function needsAttention(c){
 // هل الروبوت-الخادم التلقائي يقدر يخدمها؟ (في موقف فاضي، أو الممر فاضي للرجوع)
 function needsValet(c){
   if(!needsAttention(c))return false;
-  if(c.state==='queue')return GAR.slots.some(s=>s.state==='free');
+  if(c.state==='queue')return GAR.slots.some(s=>!s.lot&&s.state==='free');
   return!!c.slot&&aisleClear(c);
 }
 // الروبوت-الخادم التلقائي بيركب السيارة ويسوقها (تمشي لوحدها على المسار وهو جواها).
@@ -1522,7 +1660,7 @@ function exitManual(){
   if(s){c.slot=s;s.state='occupied';s.car=c;c.state='parked';garLog('Parked in '+s.id+' ✓')}
   else if(c.x>16&&Math.abs(c.z-Z0)<4){c.state='leaving';c.path=[{x:31,z:Z0,end:true}];c.i=0}
   else c.state='parked';
-  if(c.state==='parked'){c.parkedAt=c.parkedAt||GAR.t;c.leaveAt=GAR.t+18+Math.random()*32;c.ready=false}
+  if(c.state==='parked'){c.parkedAt=c.parkedAt||GAR.t;c.leaveAt=c.slot&&c.slot.lot?1e9:GAR.t+18+Math.random()*32;c.ready=false}
   // robot steps out behind the vehicle (or beside it if the rear is blocked)
   const f={x:Math.sin(c.h),z:Math.cos(c.h)},r={x:-Math.cos(c.h),z:Math.sin(c.h)};
   const tries=[[-f.x,-f.z,c.hl+1.7],[r.x,r.z,c.hw+1.5],[-r.x,-r.z,c.hw+1.5],[f.x,f.z,c.hl+1.7]];
@@ -1550,24 +1688,31 @@ function obbHit(a,b){
   return true;
 }
 // هل المركبة في الوضع ده بتخبط في سور أو كشك أو سيارة تانية أو بوابة مقفولة أو حافة الساحة؟
-function vehicleHits(c,x,z,h){
-  const sn=Math.sin(h),cs=Math.cos(h),pts=[[0,0],[c.hw,c.hl],[-c.hw,c.hl],[c.hw,-c.hl],[-c.hw,-c.hl],[0,c.hl],[0,-c.hl],[c.hw,0],[-c.hw,0]];
+// هل النقطة جوه عائق صلب (بدون هامش الروبوت)؟ بنستخدمها للمركبات عشان المسافة تبقى مطابقة للشكل.
+function solidAt(x,z){for(const o of OBS)if(o.h>.3&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return true;return false}
+// بيعدّ نقط حدود المركبة اللي جوه عائق (حيطان/أرصفة/بوابة مقفولة/عربية تانية/حدود العالم)؛ 0 يعني المكان فاضي.
+function hitCount(c,x,z,h){
+  const sn=Math.sin(h),cs=Math.cos(h),pts=[[0,0]],lzs=[];
+  for(let lz=-c.hl;lz<c.hl;lz+=.3)lzs.push(lz);lzs.push(c.hl);   // dense outline incl. the exact nose/tail so thin curbs can't slip through
+  for(const lz of lzs)for(const lx of [-c.hw,-c.hw/2,0,c.hw/2,c.hw])pts.push([lx,lz]);
+  let n=0;
   for(const [lx,lz] of pts){
     const wx=x+lx*cs+lz*sn,wz=z-lx*sn+lz*cs;
-    if(groundAt(wx,wz)>.3||Math.hypot(wx,wz)>ARENA-1.5)return true;
-    for(const g of Object.values(GAR.gates))if(!g.open&&Math.abs(wx-g.x)<.5&&wz>Z0-2.6&&wz<Z0+2.6)return true;
+    if(solidAt(wx,wz)||Math.hypot(wx,wz)>WORLD-3){n++;continue}
+    for(const g of Object.values(GAR.gates))if(!g.open&&Math.abs(wx-g.x)<.5&&wz>Z0-2.6&&wz<Z0+2.6){n++;break}
   }
   const me=obbOf(x,z,h,c.hw-.1,c.hl-.1);
-  for(const o of GAR.cars)if(o!==c&&Math.hypot(o.x-x,o.z-z)<c.hl+o.hl&&obbHit(me,obbOf(o.x,o.z,o.h,o.hw-.1,o.hl-.1)))return true;
-  return false;
+  for(const o of GAR.cars)if(o!==c&&Math.hypot(o.x-x,o.z-z)<c.hl+o.hl&&obbHit(me,obbOf(o.x,o.z,o.h,o.hw-.1,o.hl-.1)))n+=50;
+  return n;
 }
+const vehicleHits=(c,x,z,h)=>hitCount(c,x,z,h)>0;
 // قيادة المركبة بإيدك: W/S بنزين وفرامل، A/D توجيه (أو الجويستيك)، بفيزياء بسيطة وتصادم.
 function driveCar(c,dt){
   const jm=Math.hypot(joy.x,joy.y),jd=jm<.14?0:1;
   const thr=clamp((held.f?1:0)-(held.b?1:0)-joy.y*jd,-1,1),st=clamp((held.r?1:0)-(held.l?1:0)+joy.x*jd,-1,1);
   GAR.thr=thr;GAR.steer=st;
-  const top=c.type==='tuk'?7.5:11;
-  if(thr>.05)c.v+=(c.v<0?18:8.5)*thr*dt;
+  const top=topOf(c);
+  if(thr>.05)c.v+=(c.v<0?18:(ACC[c.type]||8.5))*thr*dt;
   else if(thr<-.05)c.v-=(c.v>0?18:7)*(-thr)*dt;
   else{const d=3.2*dt;c.v=Math.abs(c.v)<=d?0:c.v-Math.sign(c.v)*d}
   c.v=clamp(c.v,-4.5,top);
@@ -1575,11 +1720,13 @@ function driveCar(c,dt){
   c.steer+=(target-c.steer)*Math.min(1,dt*7);
   const nh=c.h-c.v/c.wb*Math.tan(c.steer)*dt;
   const nx=c.x+Math.sin(nh)*c.v*dt,nz=c.z+Math.cos(nh)*c.v*dt;
-  if(Math.abs(c.v)>.01&&vehicleHits(c,nx,nz,nh)){
+  // لو المركبة أصلًا متداخلة مع حاجة، نسمح بالحركة بس لو التداخل بيقل (تقدر تطلع بالرجوع) ومنسمحش تدخل أعمق.
+  const hitNow=hitCount(c,c.x,c.z,c.h),hitNext=Math.abs(c.v)>.01?hitCount(c,nx,nz,nh):0;
+  if(Math.abs(c.v)>.01&&hitNext>0&&!(hitNow>0&&hitNext<hitNow)){
     const sp=Math.abs(c.v);
     if(sp>2&&GAR.t>(c.crashCd||0)){c.crashCd=GAR.t+.35;const k=Math.min(1,sp/9);SFX.crash(k,c.type);GAR.shake=Math.max(GAR.shake,.2+.5*k);crashFx(c,k)}
     c.v*=-.2;
-  }else{c.h=nh;c.x=nx;c.z=nz}
+  }else{if(hitNow>0)c.v=clamp(c.v,-3,3);c.h=nh;c.x=nx;c.z=nz}
   // صرير الإطارات (فرملة جامدة أو لفّة حادة بسرعة)، تنبيه رجوع، ودخان العادم.
   GAR.skidT-=dt;GAR.beepT-=dt;GAR.exT-=dt;
   if(GAR.skidT<=0&&((thr<-.5&&c.v>5)||(Math.abs(c.steer)>.5&&Math.abs(c.v)>6))){GAR.skidT=.45;SFX.skid(Math.min(1,Math.abs(c.v)/top))}
@@ -1669,13 +1816,15 @@ function garageUpdate(dt){
     else{GAR.seatK-=dt/.5;if(GAR.seatK<=0){const c=GAR.driving,e=GAR.seatEnd;exitCar(c,e.x,e.z,e.h)}}
   }
   const DM=GAR.driving&&GAR.driving.manual&&GAR.seatK>=1?GAR.driving:null;
-  if(DM)SFX.engine(DM.type,DM.v/(DM.type==='tuk'?7.5:11),GAR.thr);else SFX.engineOff();
+  if(DM)SFX.engine(DM.type,DM.v/topOf(DM),GAR.thr);else SFX.engineOff();
   if(typeof Radio!=='undefined')Radio.tick(!!DM);
   const hk=DM?1.5:0;hlLight.intensity+=(hk-hlLight.intensity)*Math.min(1,dt*6);
   if(DM){const sn=Math.sin(DM.h),cs=Math.cos(DM.h);hlLight.position.set(DM.x+sn*(DM.hl-.3),1.4,DM.z+cs*(DM.hl-.3));hlLight.target.position.set(DM.x+sn*(DM.hl+14),0,DM.z+cs*(DM.hl+14))}
   fxUpdate(dt);
-  const free=GAR.slots.filter(s=>s.state==='free').length;
-  if(free!==GAR.sign){GAR.sign=free;drawSign(free)}
+  const free=GAR.slots.filter(s=>!s.lot&&s.state==='free').length;
+  if(free!==GAR.sign){GAR.sign=free;drawSign(free,signTex)}
+  const freeB=GAR.slots.filter(s=>s.lot==='B'&&s.state==='free').length;
+  if(freeB!==GAR.signB){GAR.signB=freeB;drawSign(freeB,signTexB)}
   garagePrompt();
   GAR.uiT-=dt;if(GAR.uiT<=0){GAR.uiT=.25;if(GAR.inspect)carInfo(GAR.inspect)}
 }
@@ -1714,11 +1863,11 @@ function garagePush(P){
 function garageMini(c,k){
   GAR.slots.forEach(s=>{
     mctx.fillStyle=s.state==='free'?'rgba(70,255,170,.3)':s.state==='reserved'?'rgba(255,190,60,.45)':'rgba(255,90,90,.45)';
-    mctx.fillRect(c+(s.x-2.3)*k,c+(s.z-4.3)*k,4.6*k,8.6*k);
+    mctx.fillRect(c+(s.x-MOX-2.3)*k,c+(s.z-MOZ-4.3)*k,4.6*k,8.6*k);
   });
-  GAR.cars.forEach(o=>{mctx.fillStyle=o===GAR.driving?'#ff9a1f':'#00e5ff';mctx.save();mctx.translate(c+o.x*k,c+o.z*k);mctx.rotate(-o.h);mctx.fillRect(-o.hw*k,-o.hl*k,o.hw*2*k,o.hl*2*k);mctx.restore()});
+  GAR.cars.forEach(o=>{mctx.fillStyle=o===GAR.driving?'#ff9a1f':'#00e5ff';mctx.save();mctx.translate(c+(o.x-MOX)*k,c+(o.z-MOZ)*k);mctx.rotate(-o.h);mctx.fillRect(-o.hw*k,-o.hl*k,o.hw*2*k,o.hl*2*k);mctx.restore()});
 }
-const VEH_NAME={sedan:'Sedan',hatch:'Hatchback',suv:'SUV',pickup:'Pickup',tuk:'Tuk-tuk'};
+const VEH_NAME={sedan:'Sedan',hatch:'Hatchback',suv:'SUV',pickup:'Pickup',tuk:'Tuk-tuk',wedge:'Supercar',gt:'GT Coupe'};
 // أقرب مركبة للروبوت (في حدود 4.5 وحدة من جسمها) وفاضية، أو null.
 function nearVehicle(){
   const P=robot.position;let best=null,bd=1e9;
@@ -1907,7 +2056,7 @@ function update(dt){
     }else moving=false;
   }
   const r=Math.hypot(P.x,P.z);
-  if(r>ARENA-1){const k=(ARENA-1)/r;P.x*=k;P.z*=k}
+  if(r>WORLD-4){const k=(WORLD-4)/r;P.x*=k;P.z*=k}
   garagePush(P);garageSeat(P);
 
   // vertical physics
@@ -2023,15 +2172,16 @@ function update(dt){
 /* minimap */
 const mm=$('#mm'),mctx=mm.getContext('2d');
 // يرسم الخريطة الصغيرة (ساحة + عوائق + مكان الروبوت).
+let MOX=0,MOZ=0;   // minimap window centre (world coords)
 function drawMini(){
-  const s=mm.width,k=s/(ARENA*2+2),c=s/2,P=robot.position;
+  const s=mm.width,k=s/130,c=s/2,P=robot.position;MOX=P.x;MOZ=P.z;   // window of ±65 world units around the robot
   mctx.clearRect(0,0,s,s);
   mctx.fillStyle='rgba(10,20,45,.7)';mctx.beginPath();mctx.arc(c,c,c-1,0,7);mctx.fill();
   mctx.strokeStyle='rgba(0,229,255,.45)';mctx.lineWidth=1.5;mctx.stroke();
   mctx.fillStyle='rgba(120,170,230,.55)';
-  OBS.forEach(o=>mctx.fillRect(c+o.x0*k,c+o.z0*k,Math.max(1.5,(o.x1-o.x0)*k),Math.max(1.5,(o.z1-o.z0)*k)));
+  OBS.forEach(o=>{if(Math.abs(o.x0-P.x)<70&&Math.abs(o.z0-P.z)<70)mctx.fillRect(c+(o.x0-P.x)*k,c+(o.z0-P.z)*k,Math.max(1.5,(o.x1-o.x0)*k),Math.max(1.5,(o.z1-o.z0)*k))});
   garageMini(c,k);
-  mctx.save();mctx.translate(c+P.x*k,c+P.z*k);mctx.rotate(-heading);
+  mctx.save();mctx.translate(c,c);mctx.rotate(-heading);
   mctx.fillStyle='#ff9a1f';mctx.beginPath();mctx.moveTo(0,6);mctx.lineTo(-4,-4);mctx.lineTo(4,-4);mctx.closePath();mctx.fill();
   mctx.restore();
 }
@@ -2141,61 +2291,147 @@ $('#bAuto').onclick=function(){auto=!auto;if(auto)aiReset();this.classList.toggl
 $('#bReset').onclick=()=>{robot.position.set(0,0,0);heading=0;act=null;vy=0;grounded=true;vaulting=false;auto=false;$('#bAuto').classList.remove('on');az=.45;el=.32;dist=13;select(null)};
 
 // ----- garage controls: Enter / P get in or out, H horn, V auto valet, toolbar button goes to the garage -----
-// ----- car radio: default station plays as soon as you sit in a vehicle; live stations + an OFFLINE station (public-domain tracks with station idents); R on/off, [ ] change -----
+// ----- car radio: our own invented offline stations (procedural music generated live with Web Audio + public-domain recordings); R on/off, [ ] change -----
+// مولّد موسيقى حي (Web Audio): إيقاع مهرجانات/شعبي/تراب وصوت مزمار بمقام الحجاز، كل "أغنية" بتختلف في النغمة والجملة اللحنية.
+const Gen=(()=>{
+  const HIJ=[0,1,4,5,7,8,10,12,13,16,17,19,20,22];   // hijaz scale degrees (semitones) over ~2 octaves
+  const mtof=m=>440*Math.pow(2,(m-69)/12);
+  let timer=null,cfg=null,step=0,nextT=0,bus=null,dl=null,phrase=[],root=50,seed=1,identCb=null;
+  const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const C=()=>SFX.ctx;
+  // ضربات الطبل والصنج: كل واحدة بتتجدول في الوقت t بالظبط.
+  function env(g,t,v,a,d){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d)}
+  function osc(type,f,f2,t,dur,v,dest,a=.004){const c=C(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,v,a,dur);o.connect(g);g.connect(dest||bus);o.start(t);o.stop(t+dur+.05);return o}
+  function nz(type,f,q,t,dur,v,dest){const c=C(),s=c.createBufferSource();s.buffer=SFX.buf;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();env(g,t,v,.002,dur);s.connect(fl);fl.connect(g);g.connect(dest||bus);s.start(t,Math.random());s.stop(t+dur+.05)}
+  const kick=(t,v=1)=>{osc('sine',160,42,t,.28,.95*v);nz('lowpass',200,1,t,.03,.3*v)};
+  const dum=(t,v=1)=>{osc('sine',210,95,t,.16,.55*v);nz('bandpass',400,2,t,.05,.12*v)};
+  const tak=(t,v=1)=>nz('bandpass',3600,3,t,.05,.22*v);
+  const clap=(t,v=1)=>{[0,.012,.024].forEach(d=>nz('bandpass',1700,1.2,t+d,.09,.28*v))};
+  const snare=(t,v=1)=>{nz('bandpass',2200,.8,t,.14,.35*v);osc('triangle',190,120,t,.1,.3*v)};
+  const hat=(t,v=1)=>nz('highpass',7500,.7,t,.03,.12*v);
+  // باص: منشاري مع فلتر ينزل (ثقيل) أو 808 جيبي طويل.
+  function bass(t,n,dur,v=1,sub=false){
+    const f=mtof(n);
+    if(sub){osc('sine',f*1.6,f,t,dur,.8*v,bus,.005);return}
+    const c=C(),o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=f;lp.type='lowpass';lp.Q.value=6;lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(140,t+dur);env(g,t,.5*v,.005,dur);o.connect(lp);lp.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.05);
+  }
+  // مزمار: صوت بوق حاد مع فيبراتو ونغمة بتنزلق للنوتة (زي الأوتوتيون) مع فلتر.
+  function mizmar(t,n,dur,v=1,from){
+    const c=C(),o=c.createOscillator(),o2=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),bp=c.createBiquadFilter(),g=c.createGain();
+    const f=mtof(n),f0=from?mtof(from):f*.94;
+    o.type='sawtooth';o2.type='square';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);o2.frequency.setValueAtTime(f0*1.004,t);o2.frequency.exponentialRampToValueAtTime(f*1.004,t+.07);
+    lfo.frequency.value=5.5;lg.gain.value=f*.012;lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
+    bp.type='bandpass';bp.frequency.value=1300;bp.Q.value=1.1;env(g,t,.2*v,.01,dur);
+    o.connect(bp);o2.connect(bp);bp.connect(g);g.connect(bus);g.connect(dl);o.start(t);o2.start(t);lfo.start(t);[o,o2,lfo].forEach(x=>x.stop(t+dur+.05));
+  }
+  // عود: نقرة مثلثية سريعة التلاشي.
+  const pluck=(t,n,dur,v=1)=>{osc('triangle',mtof(n),null,t,dur,.3*v,bus,.002);osc('sine',mtof(n)*2.003,null,t,dur*.5,.08*v,bus,.002);osc('triangle',mtof(n),null,t,dur,.14*v,dl,.002)};
+  // وتر طويل (باد) لمحطة الراحة.
+  function pad(t,notes,dur){notes.forEach(n=>{const c=C(),o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=mtof(n);o.detune.value=(R()-.5)*14;lp.type='lowpass';lp.frequency.value=700;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+dur*.4);g.gain.linearRampToValueAtTime(.0001,t+dur);o.connect(lp);lp.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.05)})}
+  // جملة لحنية جديدة: بتمشي على درجات الحجاز بنمط إيقاعي، وبتتغيّر كل 4 مازورات.
+  function newPhrase(mask,len){
+    const out=Array(16).fill(null);let d=3+Math.floor(R()*4);
+    mask.forEach((st,i)=>{d=Math.max(0,Math.min(HIJ.length-1,d+[-2,-1,-1,0,1,1,2][Math.floor(R()*7)]));out[st]=d});
+    return out;
+  }
+  const ST={
+    // مهرجانات: طبلة مقسوم سريعة + كلاب + باص ثقيل + مزمار.
+    mahra:{bpm:[124,132],mask:[0,2,3,6,8,10,11,14],f(s,b,t,sd){
+      if(s===0||s===8||s===6||s===14)kick(t,s%8===0?1:.8);
+      if(s===4||s===12)clap(t,.9);
+      [2,3,7,10,11,15].includes(s)&&tak(t,.6+.3*R());(s===0||s===8)&&dum(t,.7);
+      s%2===0&&hat(t,.5);
+      if(s===0||s===6||s===8||s===14)bass(t,root-12+(b%4===3&&s>=8?5:0),.28,1);
+      const d=phrase[s];if(d!=null)mizmar(t,root+12+HIJ[d],.2,.9,(b%2&&R()<.5)?root+12+HIJ[Math.max(0,d-2)]:null);
+      if(s===0&&b%8===0)nz('bandpass',900,2,t,.3,.25);   // chant "HEY"
+    }},
+    // شعبي تراب: نص سرعة، 808 طويل، هاتس متدحرجة، عود.
+    trap:{bpm:[138,146],mask:[0,3,6,8,10,12,14],f(s,b,t,sd){
+      if(s===0||s===10||(s===7&&b%2))kick(t,1);if(s===8)snare(t,.9);
+      hat(t,.35+.25*(s%4===0));if(s>=12&&s%1===0&&b%2)hat(t+.5*sd,.3);
+      if(s===0||s===10)bass(t,root-17,sd*5,1,true);
+      const d=phrase[s];if(d!=null)pluck(t,root+12+HIJ[d],.35);
+      if(s===0&&b%4===0)pad(t,[root,root+4,root+7],sd*16);
+    }},
+    // لاونج النيل: هادي، عود، باد، دقّة خفيفة.
+    lounge:{bpm:[84,92],mask:[0,2,4,6,8,10,12,14],f(s,b,t,sd){
+      if(s===0||s===10)kick(t,.5);if(s===4||s===12)nz('bandpass',2500,1.5,t,.08,.1);
+      s%2===0&&hat(t,.18);
+      const d=phrase[s];if(d!=null)pluck(t,root+HIJ[d],.5,.9);
+      if(s===0&&b%2===0)pad(t,[root-12,root-8,root-5],sd*32);
+    }}
+  };
+  function tick(){
+    const c=C();if(!c||!cfg)return;
+    if(!SFX.usable){nextT=c.currentTime+.05;return}
+    const sd=60/cfg.bpm/4;
+    while(nextT<c.currentTime+.18){
+      const s=step%16,b=Math.floor(step/16);
+      if(s===0&&b%4===0)phrase=newPhrase(ST[cfg.kind].mask);
+      if(s===0&&b>0&&b%24===0&&identCb)identCb();
+      ST[cfg.kind].f(s,b,nextT,sd);
+      nextT+=sd;step++;
+    }
+  }
+  return{
+    // يبدأ محطة جديدة بنغمة وسرعة عشوائية.
+    start(kind){
+      this.stop();const c=C();if(!c||!SFX.usable)return false;
+      const rg=ST[kind];seed=Math.floor(Math.random()*1e6)+1;
+      cfg={kind,bpm:rg.bpm[0]+Math.floor(R()*(rg.bpm[1]-rg.bpm[0]+1))};root=[48,50,52,53][Math.floor(R()*4)];
+      bus=c.createGain();bus.gain.value=.0001;bus.gain.setTargetAtTime(.8,c.currentTime,.3);bus.connect(SFX.master);
+      dl=c.createDelay(1);dl.delayTime.value=60/cfg.bpm*.75;const fb=c.createGain();fb.gain.value=.3;dl.connect(fb);fb.connect(dl);dl.connect(bus);
+      step=0;nextT=c.currentTime+.1;phrase=newPhrase(rg.mask);timer=setInterval(tick,30);return true;
+    },
+    stop(){if(timer){clearInterval(timer);timer=null}cfg=null;if(bus){const b=bus;try{b.gain.setTargetAtTime(.0001,C().currentTime,.08)}catch(_){}setTimeout(()=>{try{b.disconnect()}catch(_){}},500);bus=null}},
+    set onIdent(f){identCb=f},
+    get playing(){return !!cfg}
+  };
+})();
 const Radio=(()=>{
-  const A=new Audio();A.preload='none';A.volume=.7;
+  const A=new Audio();A.preload='none';A.volume=.75;
   const ST=[
-    {n:'Gowaya Radio',d:'Mahraganat · Egyptian pop',u:'https://radio.gowayaband.com/live.mp3'},
-    {n:'Wa3 Radio',d:'Arabic rap & trap',u:'https://stream.wa3.live/arabica.mp3'},
-    {n:'Radio 9090',d:'Egyptian hits',u:'https://9090streaming.mobtada.com/9090FMEGYPT'},
-    {n:'Nogoum Cairo FM',d:'Egyptian pop',u:'https://stream.zeno.fm/z803g250uchvv'},
-    {n:'Arab Mix FM',d:'Arabic mix',u:'https://stream.zeno.fm/na3vpvn10qruv'},
-    {n:'Om Kalthoum',d:'Classic Egyptian',u:'https://stream.zeno.fm/zsgrfxg71s8uv'},
-    {n:'Quran Radio Cairo',d:'Recitation',u:'https://stream.radiojar.com/8s5u5tpdtwzuv'},
-    {n:'Cairo FM (offline)',d:'Old Egyptian recordings · works without internet',files:['radio/dahre-1914.mp3','radio/hijaz1-1931.mp3','radio/sika-1931.mp3','radio/hijaz2-1931.mp3'],k:0,ident:true},
+    {n:'Mahraganat Mix 91.7',d:'Generated live · fast darbuka, synth horn & heavy bass',gen:'mahra'},
+    {n:'Shaabi Trap 104.2',d:'Generated live · half-time trap with 808 and oud',gen:'trap'},
+    {n:'Nile Lounge 88.5',d:'Generated live · chilled oud and pads',gen:'lounge'},
+    {n:'Cairo Classic 1931',d:'Old public-domain Egyptian recordings + jingles',files:['radio/dahre-1914.mp3','radio/hijaz1-1931.mp3','radio/sika-1931.mp3','radio/hijaz2-1931.mp3'],k:0,ident:true},
     {n:'Robot FM',d:'Built-in dance track',u:'dance.mp3?v=2'}
   ];
-  const OFF=ST.findIndex(x=>x.ident);
-  let idx=ST.findIndex(x=>x.n==='Wa3 Radio'),on=true,active=false,fails=0,html='';   // 2nd station is the default
+  let idx=1,on=true,active=false,html='';   // the 2nd station is the default
   const el=document.getElementById('gRadio');
-  // لو فيه ملف radio/playlist.json (أسماء mp3 جوه فولدر radio) بيظهر كمحطة "My playlist" قبل المحطة الأوفلاين.
-  fetch('radio/playlist.json').then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l)&&l.length){const cur=ST[idx];ST.splice(OFF,0,{n:'My playlist',d:l.length+' tracks · offline',files:l.map(f=>'radio/'+f),k:Math.floor(Math.random()*l.length)});idx=ST.indexOf(cur)}}).catch(()=>{});
-  // يشغّل المحطة الحالية (ولو مفيش إنترنت يحوّل للمحطة الأوفلاين).
-  function load(){
-    let st=ST[idx];
-    if(!st.files&&navigator.onLine===false){idx=ST.findIndex(x=>x.ident);st=ST[idx];garLog('No internet — Cairo FM (offline)')}
-    A.src=st.files?st.files[st.k%st.files.length]:st.u;A.play().catch(()=>{});
+  // لو فيه radio/playlist.json (أسماء mp3 جوه فولدر radio) بتظهر محطة "My playlist" في الآخر.
+  fetch('radio/playlist.json').then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l)&&l.length)ST.push({n:'My playlist',d:l.length+' tracks',files:l.map(f=>'radio/'+f),k:Math.floor(Math.random()*l.length)})}).catch(()=>{});
+  // فاصل إذاعي: جينجل + (لو الجهاز فيه صوت عربي) مذيع.
+  function ident(){
+    SFX.jingle();
+    try{if('speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>/^ar/i.test(v.lang))){const u=new SpeechSynthesisUtterance('إذاعة الروبوت من القاهرة');u.lang='ar-EG';u.volume=.8;setTimeout(()=>speechSynthesis.speak(u),1700)}}catch(_){}
   }
-  // يوقف البث تمامًا (عشان ما يفضلش يحمّل).
-  function stop(){A.pause();A.removeAttribute('src');A.load()}
+  Gen.onIdent=ident;
+  function stopAll(){Gen.stop();A.pause();A.removeAttribute('src');A.load()}
+  // يشغّل المحطة الحالية حسب نوعها (مولّد حي أو ملفات).
+  function load(){
+    const st=ST[idx];stopAll();
+    if(st.gen){if(!Gen.start(st.gen))setTimeout(()=>{if(on&&active&&ST[idx]===st&&!Gen.playing)Gen.start(st.gen)},400)}
+    else{A.src=st.files?st.files[st.k%st.files.length]:st.u;A.play().catch(()=>{})}
+  }
   // شريط الراديو الواضح فوق في النص: أزرار السابق/التالي والتشغيل واسم المحطة.
   function ui(show){
     const st=ST[idx],h=show?'<button data-a="prev" title="Previous station ([)">‹</button><span class="eq"><i></i><i></i><i></i></span><span class="nm"><span>'+st.n+'</span><small>'+(on?st.d:'Radio off')+'</small></span><button data-a="next" title="Next station (])">›</button><button class="tog" data-a="tog" title="Radio on/off (R)">'+(on?'ON':'OFF')+'</button><span class="keys">R · [ ]</span>':'';
     if(h!==html){html=h;el.innerHTML=h;el.style.display=h?'flex':'none';el.classList.toggle('on',on)}
   }
-  A.addEventListener('playing',()=>{fails=0});
-  // بعد كل أغنية في المحطة الأوفلاين: جينجل إذاعي (وصوت مذيع لو الجهاز فيه صوت عربي) ثم الأغنية اللي بعدها.
   A.addEventListener('ended',()=>{
-    const st=ST[idx];if(!st.files||!on||!active)return;
-    st.k++;
-    if(st.ident){
-      SFX.jingle();
-      try{if('speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>/^ar/i.test(v.lang))){const u=new SpeechSynthesisUtterance('إذاعة الروبوت من القاهرة');u.lang='ar-EG';u.volume=.8;setTimeout(()=>speechSynthesis.speak(u),1700)}}catch(_){}
-      setTimeout(()=>{if(on&&active&&ST[idx]===st)load()},3600);
-    }else load();
+    const st=ST[idx];if(!st.files||!on||!active)return;st.k++;
+    if(st.ident){ident();setTimeout(()=>{if(on&&active&&ST[idx]===st)load()},3600)}else load();
   });
-  A.addEventListener('error',()=>{
-    if(!A.getAttribute('src')||!on||!active)return;
-    if(ST[idx].files){setTimeout(()=>{ST[idx].k++;if(on&&active)load()},500);return}
-    if(++fails>2){fails=0;idx=ST.findIndex(x=>x.ident);garLog('Station unreachable — switching to Cairo FM (offline)');load();ui(true);return}
-    garLog('Station unavailable — next one');setTimeout(()=>api.next(1),700);
-  });
+  A.addEventListener('error',()=>{if(!A.getAttribute('src')||!on||!active)return;const st=ST[idx];if(st.files){setTimeout(()=>{st.k++;if(on&&active)load()},500)}});
   const api={
     audio:A,
     // بيتنادى كل فريم: show = الروبوت قاعد في مركبة.
-    tick(show){if(show!==active){active=show;if(active&&on)load();else if(!active)stop()}A.muted=SFX.muted;ui(show)},
-    toggle(){if(!active)return;on=!on;fails=0;if(on){load();garLog('Radio on — '+ST[idx].n)}else{stop();garLog('Radio off')}},
-    next(d){idx=(idx+d+ST.length)%ST.length;fails=0;if(on&&active){load();garLog(ST[idx].n)}}
+    tick(show){if(show!==active){active=show;if(active&&on)load();else if(!active)stopAll()}A.muted=SFX.muted;
+      if(active&&on&&ST[idx].gen&&!Gen.playing&&SFX.usable)load();   // (re)start once audio is unlocked / unmuted
+      ui(show)},
+    toggle(){if(!active)return;on=!on;if(on){load();garLog('Radio on — '+ST[idx].n)}else{stopAll();garLog('Radio off')}},
+    next(d){idx=(idx+d+ST.length)%ST.length;if(on&&active){load();garLog(ST[idx].n)}}
   };
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='tog')api.toggle();else if(a==='next')api.next(1);else if(a==='prev')api.next(-1)});
   return api;
