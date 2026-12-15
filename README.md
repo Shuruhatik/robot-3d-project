@@ -38,7 +38,7 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 - **Parking garage (final project):** entry / exit barriers, 8 slots, queue of arriving vehicles, drive-it-yourself physics, parking detection, fees, minimap and a live HUD
 - Realistic-size vehicles: sedan, SUV, pickup, a **three-wheel Egyptian tuk-tuk** and two **supercars** (open-cockpit wedge + GT coupe); the robot sits inside, visible in the tuk-tuk and the open supercar
 - **A big world**: a glowing tech arena in the middle, a green **meadow** to the east and a **desert** to the west joined by a highway, with a second parking lot (**Garage B**) in the meadow
-- **Car radio with invented offline stations**: *Mahraganat Mix*, *Shaabi Trap* and *Nile Lounge* are generated live with Web Audio (new key, tempo and melody each time), plus *Cairo Classic 1931* (public-domain recordings in `radio/`) and *Robot FM*. Plays by default when you get in; add your own files via `radio/playlist.json`
+- **Quran radio** (no songs): one mixed station plus one station per reciter (Alafasy, Abdulbasit, Minshawi, Husary, Al-Ghamdi, Al-Muaiqly, As-Sudais, Ash-Shuraim, Rifai), bundled offline in `radio/quran/`. Plays by default when you get in; add your own files via `radio/playlist.json`
 - Each vehicle has its own engine (gears and revs), horn, door, start and crash sound — the tuk-tuk putters, the pickup clatters like a diesel
 - Engine sound that follows your speed (tuk-tuk putters), tyre screech, reverse beep, crash sound with sparks, smoke and camera shake, headlights
 - The robot climbs in with an animation and sits visibly inside the (see-through) vehicle

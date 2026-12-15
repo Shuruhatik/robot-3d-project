@@ -1,14 +1,24 @@
-# Offline radio tracks
+# Radio audio
 
-Public-domain historical recordings (Wikimedia Commons, marked "Public domain"), converted to 64 kbps mono MP3:
+The in-game car radio plays **Quran recitations only** (no songs). The short surahs
+(Al-Fatiha, Ad-Duha, Ash-Sharh, Al-Asr, Al-Kawthar, Al-Ikhlas, Al-Falaq, An-Nas)
+were downloaded from the free recitation library at [mp3quran.net](https://mp3quran.net)
+and re-encoded to small mono files so the project works fully offline.
 
-| File | Original title (Commons) |
+| Folder | Reciter |
 |---|---|
-| `dahre-1914.mp3` | Aldahre Kata Awsali (c. 1914) |
-| `sika-1931.mp3` | Art-song Maqam Sika (1931) |
-| `hijaz1-1931.mp3` | Baschrav Kuzum Maqam Hijaz part 1 (1931) |
-| `hijaz2-1931.mp3` | Baschrav Kuzum Maqam Hijaz part 2 (1931) |
+| `quran/afs` | Mishary Alafasy |
+| `quran/basit` | Abdulbasit Abdulsamad |
+| `quran/minsh` | Muhammad Siddiq Al-Minshawi |
+| `quran/husr` | Mahmoud Khalil Al-Husary |
+| `quran/s_gmd` | Saad Al-Ghamdi |
+| `quran/maher` | Maher Al-Muaiqly |
+| `quran/sds` | Abdulrahman As-Sudais |
+| `quran/shur` | Saud Ash-Shuraim |
+| `quran/mrifai` | Mahmoud Rifai |
 
-Source: https://commons.wikimedia.org/wiki/Category:Music_of_Egypt
+All rights to the recordings remain with the reciters and their publishers; they are
+used here for a non-commercial university project.
 
-Add your own tracks: drop mp3 files here and list them in `radio/playlist.json`, e.g. `["my-song.mp3"]` (only use music you have the right to use).
+To add your own audio, put mp3 files in this folder and list their names in
+`playlist.json` (for example `["my-track.mp3"]`); a "My playlist" station appears.

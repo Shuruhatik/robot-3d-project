@@ -345,7 +345,7 @@ h3{font-weight:600}
         <tr><td><kbd>Enter</kbd> (or <kbd>P</kbd>)</td><td>Get in / out of the nearest vehicle</td></tr>
         <tr><td><kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd></td><td>Gas, brake / reverse, steer (the camera follows behind)</td></tr>
         <tr><td><kbd>H</kbd></td><td>Horn (each vehicle has its own horn and engine sound)</td></tr>
-        <tr><td><kbd>R</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Car radio on/off · previous / next station. Plays by default when you get in. Everything is offline: stations invented for this project (music generated live with Web Audio — mahraganat, shaabi trap, a lounge channel) plus a channel of old public-domain recordings</td></tr>
+        <tr><td><kbd>R</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Car radio on/off · previous / next station. Plays by default when you get in. It is a <b>Quran radio</b> (no songs): one mixed station and one station per reciter (Alafasy, Abdulbasit, Minshawi, Husary, Al-Ghamdi, Al-Muaiqly, As-Sudais, Ash-Shuraim, Rifai), all bundled offline</td></tr>
         <tr><td>Click a vehicle</td><td>See its type, plate, slot, stay time and fee</td></tr>
         <tr><td><kbd>G</kbd> / <b>AUTO</b> button — <b>Auto garage</b></td><td>Demo mode: vehicles arrive, park, and leave through the exit gate completely by themselves (no robot needed), one after another, and the camera moves to an overview. Press again to stop.</td></tr>
         <tr><td>Driving HUD</td><td>While you drive, the robot buttons are replaced by <b>Exit / Brake / Horn</b>, and a dashboard in the top corner shows the <b>speed (km/h), RPM and gear</b>.</td></tr>
@@ -2341,145 +2341,41 @@ $('#bAuto').onclick=function(){auto=!auto;if(auto)aiReset();this.classList.toggl
 $('#bReset').onclick=()=>{robot.position.set(0,0,0);heading=0;act=null;vy=0;grounded=true;vaulting=false;auto=false;$('#bAuto').classList.remove('on');az=.45;el=.32;dist=13;select(null)};
 
 // ----- garage controls: Enter / P get in or out, H horn, V auto valet, toolbar button goes to the garage -----
-// ----- car radio: our own invented offline stations (procedural music generated live with Web Audio + public-domain recordings); R on/off, [ ] change -----
-// مولّد موسيقى حي (Web Audio): إيقاع مهرجانات/شعبي/تراب وصوت مزمار بمقام الحجاز، كل "أغنية" بتختلف في النغمة والجملة اللحنية.
-const Gen=(()=>{
-  const HIJ=[0,1,4,5,7,8,10,12,13,16,17,19,20,22];   // hijaz scale degrees (semitones) over ~2 octaves
-  const mtof=m=>440*Math.pow(2,(m-69)/12);
-  let timer=null,cfg=null,step=0,nextT=0,bus=null,dl=null,phrase=[],root=50,seed=1,identCb=null;
-  const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const C=()=>SFX.ctx;
-  // ضربات الطبل والصنج: كل واحدة بتتجدول في الوقت t بالظبط.
-  function env(g,t,v,a,d){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d)}
-  function osc(type,f,f2,t,dur,v,dest,a=.004){const c=C(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,v,a,dur);o.connect(g);g.connect(dest||bus);o.start(t);o.stop(t+dur+.05);return o}
-  function nz(type,f,q,t,dur,v,dest){const c=C(),s=c.createBufferSource();s.buffer=SFX.buf;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();env(g,t,v,.002,dur);s.connect(fl);fl.connect(g);g.connect(dest||bus);s.start(t,Math.random());s.stop(t+dur+.05)}
-  const kick=(t,v=1)=>{osc('sine',160,42,t,.28,.95*v);nz('lowpass',200,1,t,.03,.3*v)};
-  const dum=(t,v=1)=>{osc('sine',210,95,t,.16,.55*v);nz('bandpass',400,2,t,.05,.12*v)};
-  const tak=(t,v=1)=>nz('bandpass',3600,3,t,.05,.22*v);
-  const clap=(t,v=1)=>{[0,.012,.024].forEach(d=>nz('bandpass',1700,1.2,t+d,.09,.28*v))};
-  const snare=(t,v=1)=>{nz('bandpass',2200,.8,t,.14,.35*v);osc('triangle',190,120,t,.1,.3*v)};
-  const hat=(t,v=1)=>nz('highpass',7500,.7,t,.03,.12*v);
-  // باص: منشاري مع فلتر ينزل (ثقيل) أو 808 جيبي طويل.
-  function bass(t,n,dur,v=1,sub=false){
-    const f=mtof(n);
-    if(sub){osc('sine',f*1.6,f,t,dur,.8*v,bus,.005);return}
-    const c=C(),o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=f;lp.type='lowpass';lp.Q.value=6;lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(140,t+dur);env(g,t,.5*v,.005,dur);o.connect(lp);lp.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.05);
-  }
-  // مزمار: صوت بوق حاد مع فيبراتو ونغمة بتنزلق للنوتة (زي الأوتوتيون) مع فلتر.
-  function mizmar(t,n,dur,v=1,from){
-    const c=C(),o=c.createOscillator(),o2=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),bp=c.createBiquadFilter(),g=c.createGain();
-    const f=mtof(n),f0=from?mtof(from):f*.94;
-    o.type='sawtooth';o2.type='square';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);o2.frequency.setValueAtTime(f0*1.004,t);o2.frequency.exponentialRampToValueAtTime(f*1.004,t+.07);
-    lfo.frequency.value=5.5;lg.gain.value=f*.012;lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
-    bp.type='bandpass';bp.frequency.value=1300;bp.Q.value=1.1;env(g,t,.2*v,.01,dur);
-    o.connect(bp);o2.connect(bp);bp.connect(g);g.connect(bus);g.connect(dl);o.start(t);o2.start(t);lfo.start(t);[o,o2,lfo].forEach(x=>x.stop(t+dur+.05));
-  }
-  // عود: نقرة مثلثية سريعة التلاشي.
-  const pluck=(t,n,dur,v=1)=>{osc('triangle',mtof(n),null,t,dur,.3*v,bus,.002);osc('sine',mtof(n)*2.003,null,t,dur*.5,.08*v,bus,.002);osc('triangle',mtof(n),null,t,dur,.14*v,dl,.002)};
-  // وتر طويل (باد) لمحطة الراحة.
-  function pad(t,notes,dur){notes.forEach(n=>{const c=C(),o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=mtof(n);o.detune.value=(R()-.5)*14;lp.type='lowpass';lp.frequency.value=700;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+dur*.4);g.gain.linearRampToValueAtTime(.0001,t+dur);o.connect(lp);lp.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.05)})}
-  // جملة لحنية جديدة: بتمشي على درجات الحجاز بنمط إيقاعي، وبتتغيّر كل 4 مازورات.
-  function newPhrase(mask,len){
-    const out=Array(16).fill(null);let d=3+Math.floor(R()*4);
-    mask.forEach((st,i)=>{d=Math.max(0,Math.min(HIJ.length-1,d+[-2,-1,-1,0,1,1,2][Math.floor(R()*7)]));out[st]=d});
-    return out;
-  }
-  const ST={
-    // مهرجانات: طبلة مقسوم سريعة + كلاب + باص ثقيل + مزمار.
-    mahra:{bpm:[124,132],mask:[0,2,3,6,8,10,11,14],f(s,b,t,sd){
-      if(s===0||s===8||s===6||s===14)kick(t,s%8===0?1:.8);
-      if(s===4||s===12)clap(t,.9);
-      [2,3,7,10,11,15].includes(s)&&tak(t,.6+.3*R());(s===0||s===8)&&dum(t,.7);
-      s%2===0&&hat(t,.5);
-      if(s===0||s===6||s===8||s===14)bass(t,root-12+(b%4===3&&s>=8?5:0),.28,1);
-      const d=phrase[s];if(d!=null)mizmar(t,root+12+HIJ[d],.2,.9,(b%2&&R()<.5)?root+12+HIJ[Math.max(0,d-2)]:null);
-      if(s===0&&b%8===0)nz('bandpass',900,2,t,.3,.25);   // chant "HEY"
-    }},
-    // شعبي تراب: نص سرعة، 808 طويل، هاتس متدحرجة، عود.
-    trap:{bpm:[138,146],mask:[0,3,6,8,10,12,14],f(s,b,t,sd){
-      if(s===0||s===10||(s===7&&b%2))kick(t,1);if(s===8)snare(t,.9);
-      hat(t,.35+.25*(s%4===0));if(s>=12&&s%1===0&&b%2)hat(t+.5*sd,.3);
-      if(s===0||s===10)bass(t,root-17,sd*5,1,true);
-      const d=phrase[s];if(d!=null)pluck(t,root+12+HIJ[d],.35);
-      if(s===0&&b%4===0)pad(t,[root,root+4,root+7],sd*16);
-    }},
-    // لاونج النيل: هادي، عود، باد، دقّة خفيفة.
-    lounge:{bpm:[84,92],mask:[0,2,4,6,8,10,12,14],f(s,b,t,sd){
-      if(s===0||s===10)kick(t,.5);if(s===4||s===12)nz('bandpass',2500,1.5,t,.08,.1);
-      s%2===0&&hat(t,.18);
-      const d=phrase[s];if(d!=null)pluck(t,root+HIJ[d],.5,.9);
-      if(s===0&&b%2===0)pad(t,[root-12,root-8,root-5],sd*32);
-    }}
-  };
-  function tick(){
-    const c=C();if(!c||!cfg)return;
-    if(!SFX.usable){nextT=c.currentTime+.05;return}
-    const sd=60/cfg.bpm/4;
-    while(nextT<c.currentTime+.18){
-      const s=step%16,b=Math.floor(step/16);
-      if(s===0&&b%4===0)phrase=newPhrase(ST[cfg.kind].mask);
-      if(s===0&&b>0&&b%24===0&&identCb)identCb();
-      ST[cfg.kind].f(s,b,nextT,sd);
-      nextT+=sd;step++;
-    }
-  }
-  return{
-    // يبدأ محطة جديدة بنغمة وسرعة عشوائية.
-    start(kind){
-      this.stop();const c=C();if(!c||!SFX.usable)return false;
-      const rg=ST[kind];seed=Math.floor(Math.random()*1e6)+1;
-      cfg={kind,bpm:rg.bpm[0]+Math.floor(R()*(rg.bpm[1]-rg.bpm[0]+1))};root=[48,50,52,53][Math.floor(R()*4)];
-      bus=c.createGain();bus.gain.value=.0001;bus.gain.setTargetAtTime(.8,c.currentTime,.3);bus.connect(SFX.master);
-      dl=c.createDelay(1);dl.delayTime.value=60/cfg.bpm*.75;const fb=c.createGain();fb.gain.value=.3;dl.connect(fb);fb.connect(dl);dl.connect(bus);
-      step=0;nextT=c.currentTime+.1;phrase=newPhrase(rg.mask);timer=setInterval(tick,30);return true;
-    },
-    stop(){if(timer){clearInterval(timer);timer=null}cfg=null;if(bus){const b=bus;try{b.gain.setTargetAtTime(.0001,C().currentTime,.08)}catch(_){}setTimeout(()=>{try{b.disconnect()}catch(_){}},500);bus=null}},
-    set onIdent(f){identCb=f},
-    get playing(){return !!cfg}
-  };
-})();
+// ----- car radio: Quran recitations only (no songs). Bundled offline files in radio/quran/<reciter>/<surah>.mp3; R on/off, [ ] change station -----
 const Radio=(()=>{
-  const A=new Audio();A.preload='none';A.volume=.75;
-  const ST=[
-    {n:'Mahraganat Mix 91.7',d:'Generated live · fast darbuka, synth horn & heavy bass',gen:'mahra'},
-    {n:'Shaabi Trap 104.2',d:'Generated live · half-time trap with 808 and oud',gen:'trap'},
-    {n:'Nile Lounge 88.5',d:'Generated live · chilled oud and pads',gen:'lounge'},
-    {n:'Cairo Classic 1931',d:'Old public-domain Egyptian recordings + jingles',files:['radio/dahre-1914.mp3','radio/hijaz1-1931.mp3','radio/sika-1931.mp3','radio/hijaz2-1931.mp3'],k:0,ident:true},
-    {n:'Robot FM',d:'Built-in dance track',u:'dance.mp3?v=2'}
-  ];
-  let idx=1,on=true,active=false,html='';   // the 2nd station is the default
+  const A=new Audio();A.preload='none';A.volume=.8;
+  const SURAHS={1:'Al-Fatiha',93:'Ad-Duha',94:'Ash-Sharh',103:'Al-Asr',108:'Al-Kawthar',112:'Al-Ikhlas',113:'Al-Falaq',114:'An-Nas'};
+  const NUMS=Object.keys(SURAHS).map(Number);
+  const RECS=[['afs','Mishary Alafasy'],['basit','Abdulbasit Abdulsamad'],['minsh','Muhammad Minshawi'],['husr','Mahmoud Al-Husary'],['s_gmd','Saad Al-Ghamdi'],['maher','Maher Al-Muaiqly'],['sds','Abdulrahman As-Sudais'],['shur','Saud Ash-Shuraim'],['mrifai','Mahmoud Rifai']];
+  const path=(r,n)=>'radio/quran/'+r+'/'+String(n).padStart(3,'0')+'.mp3';
+  const pad=n=>String(n).padStart(3,'0');
+  const ST=[{n:'Quran · All Reciters',d:'Short surahs by nine different reciters',mix:true}].concat(RECS.map(([id,name])=>({n:'Quran · '+name,d:'Recitation by '+name,rec:id,k:Math.floor(Math.random()*NUMS.length)})));
+  let idx=0,on=true,active=false,html='',cur='',lastRec=-1;
   const el=document.getElementById('gRadio');
+  const mix=()=>{let r;do r=Math.floor(Math.random()*RECS.length);while(r===lastRec);lastRec=r;return{src:path(RECS[r][0],NUMS[Math.floor(Math.random()*NUMS.length)]),by:RECS[r][1]}};
   // لو فيه radio/playlist.json (أسماء mp3 جوه فولدر radio) بتظهر محطة "My playlist" في الآخر.
-  fetch('radio/playlist.json').then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l)&&l.length)ST.push({n:'My playlist',d:l.length+' tracks',files:l.map(f=>'radio/'+f),k:Math.floor(Math.random()*l.length)})}).catch(()=>{});
-  // فاصل إذاعي: جينجل + (لو الجهاز فيه صوت عربي) مذيع.
-  function ident(){
-    SFX.jingle();
-    try{if('speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>/^ar/i.test(v.lang))){const u=new SpeechSynthesisUtterance('إذاعة الروبوت من القاهرة');u.lang='ar-EG';u.volume=.8;setTimeout(()=>speechSynthesis.speak(u),1700)}}catch(_){}
-  }
-  Gen.onIdent=ident;
-  function stopAll(){Gen.stop();A.pause();A.removeAttribute('src');A.load()}
-  // يشغّل المحطة الحالية حسب نوعها (مولّد حي أو ملفات).
+  fetch('radio/playlist.json').then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l)&&l.length)ST.push({n:'My playlist',d:l.length+' tracks',files:l.map(f=>'radio/'+f),k:Math.floor(Math.random()*l.length)})}).catch(()=>{})
+  // يشغّل المقطع الحالي من المحطة: عشوائي من كل القرّاء، أو السور بالترتيب لقارئ واحد.
   function load(){
-    const st=ST[idx];stopAll();
-    if(st.gen){if(!Gen.start(st.gen))setTimeout(()=>{if(on&&active&&ST[idx]===st&&!Gen.playing)Gen.start(st.gen)},400)}
-    else{A.src=st.files?st.files[st.k%st.files.length]:st.u;A.play().catch(()=>{})}
+    const st=ST[idx];let src;
+    if(st.mix){const m=mix();src=m.src;cur=surahOf(src)+' · '+m.by}
+    else if(st.rec){const n=NUMS[st.k%NUMS.length];src=path(st.rec,n);cur='Surah '+SURAHS[n]}
+    else{src=st.files[st.k%st.files.length];cur=src.split('/').pop()}
+    A.src=src;A.play().catch(()=>{});html=''
   }
-  // شريط الراديو الواضح فوق في النص: أزرار السابق/التالي والتشغيل واسم المحطة.
+  const surahOf=src=>'Surah '+(SURAHS[+src.match(/(\d{3})\.mp3/)[1]]||'');
+  function stopAll(){A.pause();A.removeAttribute('src');A.load();cur=''}
+  // شريط الراديو الواضح فوق في النص: أزرار السابق/التالي والتشغيل واسم المحطة والسورة.
   function ui(show){
-    const st=ST[idx],h=show?'<button data-a="prev" title="Previous station ([)">‹</button><span class="eq"><i></i><i></i><i></i></span><span class="nm"><span>'+st.n+'</span><small>'+(on?st.d:'Radio off')+'</small></span><button data-a="next" title="Next station (])">›</button><button class="tog" data-a="tog" title="Radio on/off (R)">'+(on?'ON':'OFF')+'</button><span class="keys">R · [ ]</span>':'';
+    const st=ST[idx],h=show?'<button data-a="prev" title="Previous station ([)">‹</button><span class="eq"><i></i><i></i><i></i></span><span class="nm"><span>'+st.n+'</span><small>'+(on?(cur||st.d):'Radio off')+'</small></span><button data-a="next" title="Next station (])">›</button><button class="tog" data-a="tog" title="Radio on/off (R)">'+(on?'ON':'OFF')+'</button><span class="keys">R · [ ]</span>':'';
     if(h!==html){html=h;el.innerHTML=h;el.style.display=h?'flex':'none';el.classList.toggle('on',on)}
   }
-  A.addEventListener('ended',()=>{
-    const st=ST[idx];if(!st.files||!on||!active)return;st.k++;
-    if(st.ident){ident();setTimeout(()=>{if(on&&active&&ST[idx]===st)load()},3600)}else load();
-  });
-  A.addEventListener('error',()=>{if(!A.getAttribute('src')||!on||!active)return;const st=ST[idx];if(st.files){setTimeout(()=>{st.k++;if(on&&active)load()},500)}});
+  A.addEventListener('ended',()=>{const st=ST[idx];if(!on||!active)return;if(!st.mix)st.k++;load()});
+  A.addEventListener('error',()=>{if(!A.getAttribute('src')||!on||!active)return;const st=ST[idx];setTimeout(()=>{if(!on||!active)return;if(!st.mix)st.k++;load()},800)});
   const api={
     audio:A,
     // بيتنادى كل فريم: show = الروبوت قاعد في مركبة.
-    tick(show){if(show!==active){active=show;if(active&&on)load();else if(!active)stopAll()}A.muted=SFX.muted;
-      if(active&&on&&ST[idx].gen&&!Gen.playing&&SFX.usable)load();   // (re)start once audio is unlocked / unmuted
-      ui(show)},
+    tick(show){if(show!==active){active=show;if(active&&on)load();else if(!active)stopAll()}A.muted=SFX.muted;ui(show)},
     toggle(){if(!active)return;on=!on;if(on){load();garLog('Radio on — '+ST[idx].n)}else{stopAll();garLog('Radio off')}},
     next(d){idx=(idx+d+ST.length)%ST.length;if(on&&active){load();garLog(ST[idx].n)}}
   };
