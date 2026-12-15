@@ -19,6 +19,9 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
   <img src="docs/screenshots/10-vehicles.jpg" alt="Sedan, SUV and hatchback parked next to the robot" width="49%">
   <img src="docs/screenshots/11-vehicles-close.jpg" alt="Three-wheel tuk-tuk" width="49%">
   <img src="docs/screenshots/13-tuk-front.jpg" alt="Egyptian tuk-tuk with a banner over the windshield" width="49%">
+  <img src="docs/screenshots/31-plaza-wide.jpg" alt="The square tiled plaza with the parkour course and garage" width="49%">
+  <img src="docs/screenshots/32-driving-hud.jpg" alt="Driving HUD with speed and RPM gauges" width="49%">
+  <img src="docs/screenshots/33-auto-garage.jpg" alt="Auto garage mode" width="49%">
   <img src="docs/screenshots/20-meadow.jpg" alt="Green meadow with trees, the highway and Garage B" width="49%">
   <img src="docs/screenshots/22-desert.jpg" alt="Desert with palms and cacti" width="49%">
   <img src="docs/screenshots/25-seated-super.jpg" alt="Robot seated in the open-cockpit supercar" width="49%">
@@ -39,6 +42,8 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 - Each vehicle has its own engine (gears and revs), horn, door, start and crash sound — the tuk-tuk putters, the pickup clatters like a diesel
 - Engine sound that follows your speed (tuk-tuk putters), tyre screech, reverse beep, crash sound with sparks, smoke and camera shake, headlights
 - The robot climbs in with an animation and sits visibly inside the (see-through) vehicle
+- **Auto garage** (`G` or the AUTO button): vehicles arrive, park, and leave on their own, one after another — ideal for demoing to an examiner
+- **Driving mode UI**: while driving, the robot buttons give way to Exit / Brake / Horn and a dashboard (speed, RPM, gear) appears in the top corner
 - Optional **Auto valet**: the robot parks and retrieves vehicles by itself
 - Synthesized sound effects (Web Audio), fullscreen mode
 
