@@ -1597,7 +1597,7 @@ function reserveSlot(c){
 function leavePath(s){return[{x:s.x,z:Z0,rev:true},{x:OUT_STOP,z:Z0,wait:'out'},{x:19,z:Z0,drop:true},{x:31,z:Z0,end:true}]}
 // هل الممر قدام الموقف فاضي عشان السيارة ترجع بضهرها؟
 function aisleClear(c){
-  if(GAR.cars.some(o=>o!==c&&o.state==='leaving'&&o.slot&&Math.abs(o.slot.x-c.slot.x)<7))return false;
+  if(GAR.cars.some(o=>o!==c&&o.state==='leaving'&&o.x<OUT_X+3))return false;   // one vehicle leaves at a time
   return!GAR.cars.some(o=>o!==c&&o.state!=='parked'&&o.state!=='queue'&&o.x>c.slot.x-14&&o.x<c.slot.x+9&&Math.abs(o.z-Z0)<4.5);
 }
 // هل في سيارة أو الروبوت قدام السيارة مباشرة في اتجاه حركتها؟ (عشان تفرمل)
@@ -1606,7 +1606,7 @@ function carBlocked(c,mx,mz){
   for(const o of GAR.cars){
     if(o===c||(o.state==='parked'&&o.slot))continue;   // cars parked in a slot are never in the way of the planned path
     const rx=o.x-c.x,rz=o.z-c.z,f=rx*mx+rz*mz;
-    if(f>0&&f<head&&(Math.abs(rx*mz-rz*mx)<c.hw+o.hw-.2||(o.id<c.id&&Math.hypot(rx,rz)<c.hl+o.hl)))return true;
+    if(f>0&&f<head&&(Math.abs(rx*mz-rz*mx)<c.hw+o.hw-.2||(o.id<c.id&&Math.hypot(rx,rz)<c.hl+o.hl)))return o;
   }
   if(!GAR.driving&&P.y<2){const rx=P.x-c.x,rz=P.z-c.z,f=rx*mx+rz*mz;if(f>0&&f<head-1&&Math.abs(rx*mz-rz*mx)<c.hw+.8)return true}
   return false;
@@ -1786,7 +1786,7 @@ function carStep(c,dt){
   const sg=rev?-1:1,mx=Math.sin(c.h)*sg,mz=Math.cos(c.h)*sg;
   // لو عربيتين واقفين وش لوش (زحمة)، الأقدم بعد 3 ثواني بتكمّل ببطء عشان الزحمة تتفك.
   let bl=carBlocked(c,mx,mz);
-  if(bl){c.blk=(c.blk||0)+dt;if(c.blk>3&&!GAR.cars.some(o=>o!==c&&o.id<c.id&&o.blk>2&&o.state!=='gone')){bl=false;vmax=Math.min(vmax,1.6)}}else c.blk=0;
+  if(bl){c.blk=(c.blk||0)+dt;if(c.blk>3&&typeof bl==='object'&&bl.blk>1&&!GAR.cars.some(o=>o!==c&&o.id<c.id&&o.blk>2&&o.state!=='gone')){bl=false;vmax=Math.min(vmax,1.6)}}else c.blk=0;
   if(bl)vmax=0;
   c.v+=(vmax-c.v)*Math.min(1,dt*5);
   const step=c.v*dt;c.x+=mx*step;c.z+=mz*step;
