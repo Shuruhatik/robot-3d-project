@@ -18,7 +18,8 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
   <img src="docs/screenshots/08-garage.jpg" alt="Driving a tuk-tuk into the garage" width="49%">
   <img src="docs/screenshots/10-vehicles.jpg" alt="Sedan, SUV and hatchback parked next to the robot" width="49%">
   <img src="docs/screenshots/11-vehicles-close.jpg" alt="Three-wheel tuk-tuk" width="49%">
-  <img src="docs/screenshots/14-seated-tuk.jpg" alt="The robot seated inside the tuk-tuk, visible through the glass" width="49%">
+  <img src="docs/screenshots/13-tuk-front.jpg" alt="Egyptian tuk-tuk with a banner over the windshield" width="49%">
+  <img src="docs/screenshots/14-seated-tuk.jpg" alt="The robot seated inside the tuk-tuk, legs and hands visible" width="49%">
 </p>
 
 ## Features
@@ -30,6 +31,8 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 - Egyptian street-dance (mahraganat) choreography synced to the song's detected beat
 - **Parking garage (final project):** entry / exit barriers, 8 slots, queue of arriving vehicles, drive-it-yourself physics, parking detection, fees, minimap and a live HUD
 - Realistic vehicles: sedan, hatchback, SUV, pickup and a **three-wheel tuk-tuk**, sized against the robot
+- **Car radio** with live Egyptian stations (mahraganat / shaabi, Arabic rap, pop, Om Kalthoum…); drop your own mp3s in `radio/` + `radio/playlist.json` to add a playlist station
+- Each vehicle has its own engine (gears and revs), horn, door, start and crash sound — the tuk-tuk putters, the pickup clatters like a diesel
 - Engine sound that follows your speed (tuk-tuk putters), tyre screech, reverse beep, crash sound with sparks, smoke and camera shake, headlights
 - The robot climbs in with an animation and sits visibly inside the (see-through) vehicle
 - Optional **Auto valet**: the robot parks and retrieves vehicles by itself
@@ -55,6 +58,7 @@ Open <http://localhost:8765>.
 | `Enter` (or `P`) | Get in / out of the nearest vehicle |
 | `W` `S` `A` `D` / joystick (while driving) | Gas, brake / reverse, steer |
 | `H` | Horn |
+| `R` / `[` `]` | Car radio on/off / change station |
 | Mouse | Drag = orbit, wheel = zoom, click = inspect a part |
 
 `dance.mp3` is the default dance song; replace the file or pick another in the Customize panel.

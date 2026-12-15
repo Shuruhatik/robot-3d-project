@@ -131,10 +131,13 @@ h3{font-weight:600}
 #gPrompt{position:absolute;bottom:128px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(10,16,34,.8);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:7px 18px 7px 8px;color:var(--text);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;z-index:5}
 #gPrompt kbd{background:#fff;color:#0b1020;border-radius:7px;padding:3px 10px;font:700 12.5px Inter,system-ui,sans-serif;box-shadow:0 2px 0 #9aa6c9}
 #gPrompt small{color:var(--mute);font-weight:500;font-size:12.5px}
+#gRadio{position:absolute;bottom:178px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(10,16,34,.8);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:6px 16px 6px 8px;color:var(--text);font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;z-index:5}
+#gRadio kbd{background:#fff;color:#0b1020;border-radius:6px;padding:2px 8px;font:700 12px Inter,system-ui,sans-serif;box-shadow:0 2px 0 #9aa6c9}
+#gRadio small{color:var(--mute);font-weight:500;font-size:12px}#gRadio.on b{color:var(--cyan)}
 #gToast{position:absolute;top:70px;left:50%;transform:translate(-50%,-8px);background:rgba(10,16,34,.8);backdrop-filter:blur(8px);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 16px;font:600 13px Inter,system-ui,sans-serif;opacity:0;pointer-events:none;transition:.25s;z-index:5;white-space:nowrap}
 #gToast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:800px){.two{grid-template-columns:1fr}#info{top:auto;bottom:250px;left:12px;width:230px;padding:10px}#info p{font-size:12px}nav ul{display:none}#joy{--ks:60px;width:144px;height:144px}.face{transform:scale(.8);transform-origin:bottom right}.tools{bottom:auto;top:62px;font-size:12px}#status{bottom:auto;top:108px}.hint{display:none}footer{text-align:center;color:var(--mute);padding:40px 20px;border-top:1px solid var(--line);margin-top:50px;font-size:14px;display:flex;justify-content:center;align-items:center;gap:8px}}
-@media(max-width:800px){#gPrompt{bottom:190px}#gToast{top:100px}}
+@media(max-width:800px){#gRadio{bottom:240px}#gPrompt{bottom:190px}#gToast{top:100px}}
 </style>
 </head>
 <body>
@@ -195,6 +198,7 @@ h3{font-weight:600}
   <canvas id="mm" width="132" height="132"></canvas>
 
   <div id="gPrompt" role="button" aria-label="Get in or out of the vehicle"></div>
+  <div id="gRadio" role="button" aria-label="Car radio"></div>
   <div id="gToast"></div>
 
   <div id="status">Status: Idle</div>
@@ -320,7 +324,8 @@ h3{font-weight:600}
         <tr><th>Input</th><th>Action</th></tr>
         <tr><td><kbd>Enter</kbd> (or <kbd>P</kbd>)</td><td>Get in / out of the nearest vehicle</td></tr>
         <tr><td><kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd></td><td>Gas, brake / reverse, steer (the camera follows behind)</td></tr>
-        <tr><td><kbd>H</kbd></td><td>Horn</td></tr>
+        <tr><td><kbd>H</kbd></td><td>Horn (each vehicle has its own horn and engine sound)</td></tr>
+        <tr><td><kbd>R</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Car radio on/off · previous / next station (live Egyptian stations: mahraganat, Arabic rap, pop…)</td></tr>
         <tr><td>Click a vehicle</td><td>See its type, plate, slot, stay time and fee</td></tr>
         <tr><td><kbd>V</kbd> — <b>Auto valet</b></td><td>Optional: the robot walks to vehicles that need a driver and parks / retrieves them by itself</td></tr>
       </table>
@@ -814,34 +819,43 @@ const SFX=(()=>{
     const g=ctx.createGain();shape(g,t,vol,att,dur);
     os.connect(g);g.connect(master);os.start(t);os.stop(t+dur+.05);
   }
-  // محرك السيارة: موجات منشارية + مربعة تحت فلتر، وتردد وصوت بيتغيروا مع السرعة (التوك توك بيخبّط "طَق طَق" بسبب تذبذب الصوت).
+  // بصمة صوت كل نوع: التردد الأدنى/الأعلى، الفلتر، نوع وسرعة وعمق التذبذب (نبض الاحتراق)، عدد التروس، وارتفاع الصوت.
+  const PROF={
+    sedan :{base:42,top:130,sq:.6,lp:420,lpR:1100,lfo:'sine',   l0:5, l1:11,depth:.10,gear:5,gain:.12,ns:.10},   // smooth 4-cylinder
+    hatch :{base:58,top:185,sq:1.0,lp:520,lpR:1500,lfo:'sine',  l0:7, l1:15,depth:.16,gear:5,gain:.11,ns:.09},   // small buzzy engine
+    suv   :{base:29,top:96, sq:.4,lp:300,lpR:800, lfo:'sine',   l0:4, l1:9, depth:.22,gear:5,gain:.15,ns:.12},   // deep V6 burble
+    pickup:{base:25,top:78, sq:.5,lp:360,lpR:700, lfo:'square', l0:11,l1:26,depth:.40,gear:5,gain:.15,ns:.16},   // diesel clatter
+    tuk   :{base:30,top:104,sq:.7,lp:520,lpR:950, lfo:'sawtooth',l0:8,l1:27,depth:.58,gear:3,gain:.17,ns:.12}    // single-cylinder putt-putt
+  };
   let eng=null;
   function engineOff(){
     if(!eng)return;const e=eng,t=ctx.currentTime;eng=null;
     e.g.gain.setTargetAtTime(.0001,t,.08);e.ng.gain.setTargetAtTime(0,t,.05);
     [e.o1,e.o2,e.lfo,e.ns].forEach(n=>{try{n.stop(t+.5)}catch(_){}});
   }
-  function engineOn(tuk){
-    const o1=ctx.createOscillator(),o2=ctx.createOscillator(),lfo=ctx.createOscillator(),lp=ctx.createBiquadFilter(),g=ctx.createGain(),trem=ctx.createGain(),lg=ctx.createGain();
-    o1.type='sawtooth';o2.type='square';lp.type='lowpass';lp.Q.value=2.5;g.gain.value=.0001;
-    const depth=tuk?.5:.14;trem.gain.value=1-depth;lg.gain.value=depth;lfo.connect(lg);lg.connect(trem.gain);
+  function engineOn(type){
+    const P=PROF[type]||PROF.sedan,o1=ctx.createOscillator(),o2=ctx.createOscillator(),lfo=ctx.createOscillator(),lp=ctx.createBiquadFilter(),g=ctx.createGain(),trem=ctx.createGain(),lg=ctx.createGain();
+    o1.type='sawtooth';o2.type='square';lfo.type=P.lfo;lp.type='lowpass';lp.Q.value=2.5;g.gain.value=.0001;
+    trem.gain.value=1-P.depth;lg.gain.value=P.depth;lfo.connect(lg);lg.connect(trem.gain);
     o1.connect(lp);o2.connect(lp);lp.connect(trem);trem.connect(g);g.connect(master);
     const ns=ctx.createBufferSource();ns.buffer=buf;ns.loop=true;const nf=ctx.createBiquadFilter();nf.type='bandpass';nf.frequency.value=400;
     const ng=ctx.createGain();ng.gain.value=0;ns.connect(nf);nf.connect(ng);ng.connect(master);
     o1.start();o2.start();lfo.start();ns.start();
-    eng={o1,o2,lp,g,lfo,ng,nf,ns,tuk};
+    eng={o1,o2,lp,g,lfo,ng,nf,ns,type,P};
   }
-  // بيتنادى كل فريم: sp السرعة النسبية (0..1)، thr البنزين (-1..1).
-  function engine(tuk,sp,thr){
+  // بيتنادى كل فريم: sp السرعة النسبية (0..1)، thr البنزين (-1..1). التروس بتخلّي الـ RPM يطلع ويرجع زي العربية الحقيقية.
+  function engine(type,sp,thr){
     if(!ok()){engineOff();return}
-    if(!eng||eng.tuk!==tuk){engineOff();engineOn(tuk)}
-    const e=eng,t=ctx.currentTime,a=Math.min(1,Math.abs(sp)),ta=Math.abs(thr);
-    const f=(tuk?34:40)+((tuk?95:125)-(tuk?34:40))*(.2*ta+.8*a);
-    e.o1.frequency.setTargetAtTime(f,t,.08);e.o2.frequency.setTargetAtTime(f*.5,t,.08);
-    e.lp.frequency.setTargetAtTime(380+900*a+350*ta,t,.1);
-    e.lfo.frequency.setTargetAtTime(tuk?9+a*24:6+a*12,t,.1);
-    e.g.gain.setTargetAtTime((tuk?.17:.12)+.05*ta,t,.1);
-    e.ng.gain.setTargetAtTime(.12*a*a,t,.1);e.nf.frequency.setTargetAtTime(300+800*a,t,.1);
+    if(!eng||eng.type!==type){engineOff();engineOn(type)}
+    const e=eng,P=e.P,t=ctx.currentTime,a=Math.min(1,Math.abs(sp)),ta=Math.abs(thr);
+    const x=a*P.gear,gr=Math.min(P.gear-1,Math.floor(x)),rpm=Math.min(1,.18+.62*(x-gr)+.2*ta);
+    const f=P.base+(P.top-P.base)*rpm;
+    e.o1.frequency.setTargetAtTime(f,t,.06);e.o2.frequency.setTargetAtTime(f*.5,t,.06);
+    e.o2.type='square';
+    e.lp.frequency.setTargetAtTime(P.lp+P.lpR*rpm*(.6+.4*ta),t,.08);
+    e.lfo.frequency.setTargetAtTime(P.l0+(P.l1-P.l0)*rpm,t,.08);
+    e.g.gain.setTargetAtTime(P.gain*(.8+.4*ta),t,.1);
+    e.ng.gain.setTargetAtTime(P.ns*a*a,t,.1);e.nf.frequency.setTargetAtTime(300+800*a,t,.1);
   }
   return{
     init,engine,engineOff,
@@ -877,17 +891,34 @@ const SFX=(()=>{
     },
     // نقرة خفيفة عند اختيار جزء من الروبوت.
     tick(){tone(900,.03,{type:'square',vol:.035})},
-    horn(){tone(392,.32,{type:'square',vol:.09});tone(494,.32,{type:'square',vol:.08})},
-    // صدمة: جسم معدني تقيل + خبطة منخفضة + رنّة معدن + شظايا؛ k من 0 لـ 1 حسب قوة الخبطة.
-    crash(k){
-      noise(.4,{type:'lowpass',f:1400,f2:180,q:.7,vol:.3+.5*k});noise(.25,{f:2600,f2:900,q:.6,vol:.15+.3*k});
-      tone(75,.35,{f2:32,vol:.3+.4*k});tone(520,.5,{type:'square',f2:470,vol:.03+.06*k,delay:.01});tone(790,.4,{type:'square',f2:700,vol:.02+.04*k,delay:.02});
-      if(k>.45){noise(.5,{type:'highpass',f:5000,vol:.1,delay:.05});tone(1500,.3,{type:'triangle',f2:900,vol:.04,delay:.06})}
+    // كلاكس كل نوع بصوت مختلف: السيدان نغمتين، الهاتشباك قصير حاد، SUV تقيل، البيك أب بوق شاحنة، والتوك توك "بِبْ بِيييب" أنفي.
+    horn(type){
+      if(type==='tuk'){tone(640,.11,{type:'sawtooth',vol:.07});tone(760,.3,{type:'sawtooth',vol:.07,delay:.14});noise(.4,{f:1700,q:5,vol:.05})}
+      else if(type==='hatch'){tone(554,.16,{type:'square',vol:.08});tone(554,.16,{type:'square',vol:.08,delay:.2})}
+      else if(type==='suv'){tone(311,.5,{type:'square',vol:.09});tone(392,.5,{type:'square',vol:.08})}
+      else if(type==='pickup'){tone(196,.6,{type:'sawtooth',vol:.09});tone(247,.6,{type:'sawtooth',vol:.08});noise(.5,{f:600,q:2,vol:.04})}
+      else{tone(392,.32,{type:'square',vol:.09});tone(494,.32,{type:'square',vol:.08})}
     },
-    // باب بيتقفل/يتفتح.
-    door(){noise(.06,{f:1400,q:2,vol:.25});tone(120,.12,{f2:60,vol:.3});noise(.05,{f:3200,q:3,vol:.1,delay:.07})},
-    // مارش تشغيل المحرك.
-    start(){tone(85,.4,{type:'sawtooth',f2:170,vol:.1});noise(.35,{f:300,f2:700,vol:.12});tone(60,.25,{type:'square',f2:110,vol:.06,delay:.35})},
+    // صدمة: خبطة معدنية؛ المركبات التقيلة (SUV/بيك أب) أعمق وأطول، والتوك توك صفيح خفيف ورنّان.
+    crash(k,type){
+      const hv=type==='suv'||type==='pickup'?1:type==='tuk'?-1:0;
+      noise(.4+.2*(hv>0),{type:'lowpass',f:1400,f2:180,q:.7,vol:.3+.5*k});noise(.25,{f:2600,f2:900,q:.6,vol:.15+.3*k});
+      tone(hv>0?55:hv<0?110:75,.35+.15*(hv>0),{f2:30,vol:(.3+.4*k)*(hv<0?.6:1)});
+      const m=hv<0?1.5:1;tone(520*m,.5,{type:'square',f2:470*m,vol:.03+.06*k,delay:.01});tone(790*m,.4,{type:'square',f2:700*m,vol:.02+.04*k,delay:.02});
+      if(k>.45||hv<0){noise(.5,{type:'highpass',f:5000,vol:.1,delay:.05});tone(1500,.3,{type:'triangle',f2:900,vol:.04,delay:.06})}
+    },
+    // باب: التوك توك مالوش باب (بس خبطة خفيفة)، الـ SUV والبيك أب تقال.
+    door(type){
+      if(type==='tuk'){tone(220,.08,{type:'triangle',f2:140,vol:.15});noise(.04,{f:2000,q:2,vol:.06});return}
+      const h=type==='suv'||type==='pickup'?1:0;
+      noise(.06+.04*h,{f:1400-300*h,q:2,vol:.25});tone(120-30*h,.12+.08*h,{f2:55,vol:.3+.1*h});noise(.05,{f:3200,q:3,vol:.1,delay:.07+.03*h})
+    },
+    // تشغيل المحرك: التوك توك بيكحّ كام مرة، البيك أب ديزل بمارش طويل، والباقي مارش عادي.
+    start(type){
+      if(type==='tuk'){for(let i=0;i<3;i++){tone(70+i*12,.12,{type:'square',f2:110,vol:.09,delay:i*.14});noise(.1,{f:250,f2:500,vol:.1,delay:i*.14})}tone(60,.3,{type:'sawtooth',f2:100,vol:.07,delay:.45})}
+      else if(type==='pickup'){tone(60,.7,{type:'sawtooth',f2:130,vol:.1});noise(.7,{f:250,f2:600,vol:.14});noise(.3,{f:900,q:3,vol:.06,delay:.5})}
+      else{tone(85,.4,{type:'sawtooth',f2:170,vol:.1});noise(.35,{f:300,f2:700,vol:.12});tone(60,.25,{type:'square',f2:110,vol:.06,delay:.35})}
+    },
     // صرير الإطارات.
     skid(v){noise(.35,{f:2400,f2:1500,q:5,vol:.05+.1*v})},
     // تنبيه الرجوع للخلف.
@@ -1321,39 +1352,47 @@ function buildCar(g,type,paint){
   [[ww,V.wb,1],[-ww,V.wb,1],[ww,-V.wb,0],[-ww,-V.wb,0]].forEach(([x,z,f])=>wheels.push(addWheel(g,x,V.wr,z,V.wr,.68,f)));
   return{hl:L/2,hw:W/2,wb:V.wb*2,wheels,plateY:fy-.15,plateZ:L/2};
 }
-// يبني توك توك مصري بثلاث عجلات (عجلة أمامية واحدة + عجلتين ورا): جسم أسود، كابينة سواق مقفولة بزجاج أمامي عريض، شريط ملوّن تحت الزجاج، كشافين على المقدمة، سقف طويل بزينة فوق، ومقعد ركاب ورا بجوانب مفتوحة.
+// يبني توك توك مصري بثلاث عجلات (على طراز باجاج): جسم أسود بنوافذ مفتوحة وبدون جدران جانبية حوالين السواق (الرجلين باينين)، كابو أمامي مدوّر فوق العجلة الواحدة،
+// زجاج عريض بعمود في النص، لافتة كلام فوق الزجاج، كشافين دايريين، شريط ملوّن، سقف مقوّس طويل، ومقعد ركاب ورا.
 function buildTuk(g,accent){
-  const main=carPaint(Math.random()<.75?0x14161c:0x1d6a45),roofM=new THREE.MeshStandardMaterial({color:0x101218,roughness:.5,metalness:.35,envMapIntensity:.8});
+  const main=carPaint(Math.random()<.75?0x14161c:0x1d6a45),roofM=new THREE.MeshStandardMaterial({color:0x101218,roughness:.5,metalness:.35,envMapIntensity:.8,side:THREE.DoubleSide});
   const seat=new THREE.MeshStandardMaterial({color:0x3a2a1e,roughness:.8}),amber=new THREE.MeshBasicMaterial({color:0xffa31a});
   const root=new THREE.Group();root.position.z=-.45;g.add(root);   // recentre so the hitbox matches the body
   const put=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;root.add(m);return m};
-  const cyl=(r,h,mat,x,y,z,rx,rz)=>{const m=put(new THREE.CylinderGeometry(r,r,h,10),mat,x,y,z);m.rotation.x=rx||0;m.rotation.z=rz||0;m.castShadow=false;return m};
-  put(RBox(2.4,.3,4.6,.1),carDark,0,.9,-.4);                                     // chassis
-  put(RBox(2.6,1.15,2.6,.22),main,0,1.4,-1.3);                                    // rear body
-  put(RBox(2.5,2.0,.16,.06),main,0,2.8,-2.52);put(geoBox(1.3,.6,.05),carGlass,0,3.0,-2.62);   // rear wall + small window
-  put(RBox(2.5,1.45,1.9,.28),main,0,1.5,1.55);                                    // enclosed driver cab (lower)
-  put(RBox(2.3,.55,.8,.2),main,0,1.85,2.3);                                       // front apron
-  put(RBox(.8,1.0,.5,.15),main,0,1.05,2.6);                                       // nose fairing
-  put(RBox(.95,.22,1.3,.1),main,0,1.5,3.0);                                       // front mudguard
-  put(geoBox(2.45,.18,.12),accent,0,2.2,2.56);                                    // coloured stripe under the windshield
+  const cyl=(r,h,mat,x,y,z,rx,rz)=>{const m=put(new THREE.CylinderGeometry(r,r,h,12),mat,x,y,z);m.rotation.x=rx||0;m.rotation.z=rz||0;m.castShadow=false;return m};
+  put(RBox(2.4,.3,4.6,.1),carDark,0,.9,-.4);                                     // chassis / floor
+  put(RBox(2.6,1.15,2.6,.3),main,0,1.4,-1.3);                                     // rear body under the passenger bench
+  put(RBox(2.5,2.0,.16,.08),main,0,2.8,-2.52);put(geoBox(1.3,.6,.05),carGlass,0,3.0,-2.62);   // rear wall + small window
+  put(RBox(2.0,1.45,.85,.3),main,0,1.55,2.35);                                    // rounded front cowl (in front of the driver's feet)
+  put(RBox(2.3,.18,.7,.08),carDark,0,2.35,2.1);                                   // dashboard
+  put(RBox(1.1,.9,.6,.28),main,0,1.1,2.8);                                        // nose over the front wheel
+  const fd=put(new THREE.CylinderGeometry(.82,.82,1.0,16,1,true,0,Math.PI),main,0,1.5,3.1);fd.rotation.z=Math.PI/2;fd.rotation.y=0;fd.material=roofM;fd.scale.set(.5,1,1);   // front mudguard arch
+  put(geoBox(2.45,.18,.12),accent,0,2.45,2.78);                                   // coloured stripe under the windshield
   [-1,1].forEach(sd=>{
-    const h=cyl(.34,.22,carHead,sd*.85,1.7,2.72,Math.PI/2);h.castShadow=false;     // headlamps
-    put(geoBox(.22,.3,.14),amber,sd*1.2,1.7,2.68);                                // indicators
+    const lamp=cyl(.3,.2,carHead,sd*.95,1.85,2.8,Math.PI/2);lamp.castShadow=false;   // round headlamps
+    const ring=cyl(.37,.14,carRim,sd*.95,1.85,2.72,Math.PI/2);ring.castShadow=false;  // chrome ring
+    put(geoBox(.2,.28,.14),amber,sd*1.2,1.4,2.7);                                 // indicators
     put(geoBox(.3,.28,.1),carTail,sd*1.05,1.2,-2.62);                             // tail lights
-    put(geoBox(.06,.14,4.2),accent,sd*1.32,1.05,-.2);                             // side stripe
+    put(geoBox(.06,.16,4.2),accent,sd*1.32,1.08,-.2);                             // side stripe
     cyl(.05,3.7,carRim,sd*1.5,.95,-.3,Math.PI/2);                                 // chrome side rail
+    put(geoBox(.1,.22,1.5),carDark,sd*1.22,1.12,1.45);                            // low door sill (legs stay visible above it)
     put(RBox(.7,.2,1.7,.08),main,sd*1.3,1.58,-1.7);                               // rear mudguards
-    put(geoBox(.12,.3,.22),carDark,sd*1.36,2.9,1.9);                              // side mirrors
-    cyl(.05,.5,carDark,sd*1.22,2.45,1.95);                                        // mirror pillar / A-pillar base
-    [-2.4,.6].forEach(z=>cyl(.07,2.2,carDark,sd*1.25,2.9,z));                   // roof pillars
+    put(geoBox(.12,.3,.22),carDark,sd*1.36,3.0,2.1);                              // side mirrors
+    [-2.4,.6,2.2].forEach((z,k)=>cyl(.07,k==2?1.5:2.2,carDark,sd*1.25,k==2?3.0:2.9,z));   // roof pillars
   });
-  const ws=put(geoBox(2.35,1.45,.07),carGlass,0,3.0,1.95);ws.rotation.x=-.25;     // wide windshield
-  put(geoBox(2.45,.1,.1),carDark,0,3.78,1.8);                                     // windshield top frame
-  put(RBox(2.75,.3,4.9,.16),roofM,0,3.97,-.2);put(RBox(2.6,.16,.6,.08),roofM,0,3.9,2.25);   // long roof + visor
-  put(RBox(1.6,.2,.5,.08),accent,0,4.23,1.6);put(RBox(.9,.16,.4,.06),accent,0,4.21,.9);       // roof decoration
+  [-1,1].forEach(sd=>{const w=put(geoBox(1.15,1.5,.06),carGlass,sd*.58,3.0,2.25);w.rotation.x=-.25;w.rotation.y=sd*.12});   // two-pane wide windshield
+  put(geoBox(.1,1.6,.1),carDark,0,3.0,2.25);                                      // centre post
+  put(geoBox(2.45,.1,.1),carDark,0,3.78,2.1);                                     // windshield top frame
+  // curved roof: half-cylinder along the car, flattened
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,5.0,24,1,true,Math.PI/2,Math.PI),roofM);roof.rotation.x=Math.PI/2;roof.scale.set(1,1,.2);roof.position.set(0,3.95,-.1);roof.castShadow=true;root.add(roof);
+  put(RBox(2.6,.16,.7,.08),roofM,0,3.92,2.45);                                    // front visor
+  // banner above the windshield with Arabic text (like real toktoks)
+  const bt=canvasTex(256,48,(c,w,h)=>{c.fillStyle='#0d0f14';c.fillRect(0,0,w,h);c.fillStyle='#ffc83a';c.fillRect(0,0,w,4);c.fillRect(0,h-4,w,4);c.fillStyle='#ffd966';c.font='700 28px Tahoma,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.fillText('ما شاء الله',w/2,h/2+1)});
+  const bn=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.38),new THREE.MeshBasicMaterial({map:bt}));bn.position.set(0,3.62,2.7);bn.rotation.x=-.22;root.add(bn);
+  put(RBox(1.5,.18,.45,.08),accent,0,4.18,1.9);put(RBox(.8,.14,.38,.06),accent,0,4.14,1.2);   // roof decoration
   put(RBox(2.2,.4,.9,.08),seat,0,1.98,-1.7);put(RBox(2.2,.85,.2,.08),seat,0,2.4,-2.3);          // passenger bench
-  put(RBox(1.0,.35,.8,.06),seat,0,1.35,.9);                                       // driver seat
-  cyl(.06,1.4,carDark,0,2.5,1.6,0,Math.PI/2);                                    // handlebar
+  put(RBox(1.0,.35,.8,.06),seat,0,1.35,.9);                                      // driver seat
+  cyl(.06,1.4,carDark,0,2.5,1.75,0,Math.PI/2);                                    // handlebar
   const wheels=[addWheel(root,0,.68,2.95,.68,.45,true),addWheel(root,1.3,.74,-1.7,.74,.55,false),addWheel(root,-1.3,.74,-1.7,.74,.55,false)];
   return{hl:3.1,hw:1.45,wb:4.6,wheels,plateY:1.25,plateZ:-3.08,plateBack:true};
 }
@@ -1459,7 +1498,7 @@ function enterManual(c){
   if(c.slot){c.slot.state='free';c.slot.car=null;c.slot=null}
   GAR.driving=c;c.manual=true;c.valet=true;c.claimed=false;c.ready=false;c.state='driven';c.path=[];c.i=0;c.gate=null;c.permit=false;c.why='';c.v=0;
   GAR.valet.car=null;GAR.valet.path=[];GAR.thr=GAR.steer=0;act=null;
-  const P=robot.position;GAR.seatEnd={x:P.x,z:P.z,h:heading};GAR.seatMan=true;GAR.seatK=0;GAR.seatDir=1;GAR.seatStarted=false;SFX.door();
+  const P=robot.position;GAR.seatEnd={x:P.x,z:P.z,h:heading};GAR.seatMan=true;GAR.seatK=0;GAR.seatDir=1;GAR.seatStarted=false;SFX.door(c.type);
 }
 // يجرّب ينزل من المركبة: لو داخل موقف بتتركن، لو بعد بوابة الخروج صاحبها يمشي بيها، غير كده تفضل مكانها.
 function exitManual(){
@@ -1477,7 +1516,7 @@ function exitManual(){
   const tries=[[-f.x,-f.z,c.hl+1.7],[r.x,r.z,c.hw+1.5],[-r.x,-r.z,c.hw+1.5],[f.x,f.z,c.hl+1.7]];
   let px=c.x-f.x*(c.hl+1.7),pz=c.z-f.z*(c.hl+1.7);
   for(const [dx,dz,d] of tries){const x=c.x+dx*d,z=c.z+dz*d;if(groundAt(x,z)<.6){px=x;pz=z;break}}
-  GAR.seatEnd={x:px,z:pz,h:c.h};GAR.seatDir=-1;SFX.door();SFX.engineOff();
+  GAR.seatEnd={x:px,z:pz,h:c.h};GAR.seatDir=-1;SFX.door(c.type);SFX.engineOff();
 }
 // زر Enter: لو الروبوت سايق ينزل، وإلا يركب أقرب مركبة قريبة (يرجّع true لو عمل حاجة).
 function tryDrive(){
@@ -1526,7 +1565,7 @@ function driveCar(c,dt){
   const nx=c.x+Math.sin(nh)*c.v*dt,nz=c.z+Math.cos(nh)*c.v*dt;
   if(Math.abs(c.v)>.01&&vehicleHits(c,nx,nz,nh)){
     const sp=Math.abs(c.v);
-    if(sp>2&&GAR.t>(c.crashCd||0)){c.crashCd=GAR.t+.35;const k=Math.min(1,sp/9);SFX.crash(k);GAR.shake=Math.max(GAR.shake,.2+.5*k);crashFx(c,k)}
+    if(sp>2&&GAR.t>(c.crashCd||0)){c.crashCd=GAR.t+.35;const k=Math.min(1,sp/9);SFX.crash(k,c.type);GAR.shake=Math.max(GAR.shake,.2+.5*k);crashFx(c,k)}
     c.v*=-.2;
   }else{c.h=nh;c.x=nx;c.z=nz}
   // صرير الإطارات (فرملة جامدة أو لفّة حادة بسرعة)، تنبيه رجوع، ودخان العادم.
@@ -1612,12 +1651,14 @@ function garageUpdate(dt){
   });
   for(let i=GAR.cars.length-1;i>=0;i--)if(GAR.cars[i].state==='gone'){removeCar(GAR.cars[i]);GAR.cars.splice(i,1)}
   if(GAR.driving&&!GAR.seatMan)robot.visible=false;
+  if(GAR.seatMan){grounded=true;vy=0}
   if(GAR.driving&&GAR.seatMan){
-    if(GAR.seatDir>0){GAR.seatK=Math.min(1,GAR.seatK+dt/.6);if(GAR.seatK>=1&&!GAR.seatStarted){GAR.seatStarted=true;SFX.start()}}
+    if(GAR.seatDir>0){GAR.seatK=Math.min(1,GAR.seatK+dt/.6);if(GAR.seatK>=1&&!GAR.seatStarted){GAR.seatStarted=true;SFX.start(GAR.driving.type)}}
     else{GAR.seatK-=dt/.5;if(GAR.seatK<=0){const c=GAR.driving,e=GAR.seatEnd;exitCar(c,e.x,e.z,e.h)}}
   }
   const DM=GAR.driving&&GAR.driving.manual&&GAR.seatK>=1?GAR.driving:null;
-  if(DM)SFX.engine(DM.type==='tuk',DM.v/(DM.type==='tuk'?7.5:11),GAR.thr);else SFX.engineOff();
+  if(DM)SFX.engine(DM.type,DM.v/(DM.type==='tuk'?7.5:11),GAR.thr);else SFX.engineOff();
+  if(typeof Radio!=='undefined')Radio.tick(!!DM);
   const hk=DM?1.5:0;hlLight.intensity+=(hk-hlLight.intensity)*Math.min(1,dt*6);
   if(DM){const sn=Math.sin(DM.h),cs=Math.cos(DM.h);hlLight.position.set(DM.x+sn*(DM.hl-.3),1.4,DM.z+cs*(DM.hl-.3));hlLight.target.position.set(DM.x+sn*(DM.hl+14),0,DM.z+cs*(DM.hl+14))}
   fxUpdate(dt);
@@ -2087,11 +2128,52 @@ $('#bAuto').onclick=function(){auto=!auto;if(auto)aiReset();this.classList.toggl
 $('#bReset').onclick=()=>{robot.position.set(0,0,0);heading=0;act=null;vy=0;grounded=true;vaulting=false;auto=false;$('#bAuto').classList.remove('on');az=.45;el=.32;dist=13;select(null)};
 
 // ----- garage controls: Enter / P get in or out, H horn, V auto valet, toolbar button goes to the garage -----
+// ----- car radio: live internet stations (mahraganat / shaabi first) that play while you sit in a vehicle; R on/off, [ ] change station -----
+const Radio=(()=>{
+  const A=new Audio();A.preload='none';A.volume=.7;
+  const ST=[
+    {n:'Gowaya Radio',d:'Mahraganat · Egyptian pop',u:'https://radio.gowayaband.com/live.mp3'},
+    {n:'Wa3 Radio',d:'Arabic rap & trap',u:'https://stream.wa3.live/arabica.mp3'},
+    {n:'Radio 9090',d:'Egyptian hits',u:'https://9090streaming.mobtada.com/9090FMEGYPT'},
+    {n:'Nogoum Cairo FM',d:'Egyptian pop',u:'https://stream.zeno.fm/z803g250uchvv'},
+    {n:'Arab Mix FM',d:'Arabic mix',u:'https://stream.zeno.fm/na3vpvn10qruv'},
+    {n:'Om Kalthoum',d:'Classic Egyptian',u:'https://stream.zeno.fm/zsgrfxg71s8uv'},
+    {n:'Quran Radio Cairo',d:'Recitation',u:'https://stream.radiojar.com/8s5u5tpdtwzuv'},
+    {n:'Robot FM',d:'Built-in dance track',u:'dance.mp3?v=2'}
+  ];
+  let idx=0,on=false,active=false,fails=0,html='';
+  const el=document.getElementById('gRadio');
+  // لو فيه ملف radio/playlist.json (أسماء ملفات mp3 جوه فولدر radio) بيظهر كمحطة "My playlist" أول القايمة.
+  fetch('radio/playlist.json').then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l)&&l.length)ST.unshift({n:'My playlist',d:l.length+' tracks',files:l.map(f=>'radio/'+f),k:Math.floor(Math.random()*l.length)})}).catch(()=>{});
+  // يشغّل المحطة الحالية.
+  function load(){const st=ST[idx];A.src=st.files?st.files[st.k%st.files.length]:st.u;A.play().catch(()=>{})}
+  // يوقف البث تمامًا (عشان ما يفضلش يحمّل).
+  function stop(){A.pause();A.removeAttribute('src');A.load()}
+  // يظهر/يحدّث شريط الراديو تحت.
+  function ui(show){
+    const st=ST[idx],h=show?(on?'<kbd>R</kbd> <b>Radio</b> '+st.n+' <small>'+st.d+'</small> <kbd>[</kbd><kbd>]</kbd>':'<kbd>R</kbd> Radio off'):'';
+    if(h!==html){html=h;el.innerHTML=h;el.style.display=h?'flex':'none';el.classList.toggle('on',on)}
+  }
+  A.addEventListener('playing',()=>{fails=0});
+  A.addEventListener('ended',()=>{const st=ST[idx];if(st.files&&on&&active){st.k++;load()}});
+  A.addEventListener('error',()=>{if(!A.getAttribute('src')||!on||!active)return;if(++fails>ST.length){garLog('Radio: no station reachable (offline?)');on=false;stop();return}garLog('Station unavailable — next one');setTimeout(()=>api.next(1),700)});
+  const api={
+    // بيتنادى كل فريم: show = الروبوت قاعد في مركبة.
+    tick(show){if(show!==active){active=show;if(active&&on)load();else if(!active)stop()}A.muted=SFX.muted;ui(show)},
+    toggle(){if(!active)return;on=!on;fails=0;if(on){load();garLog('Radio on — '+ST[idx].n)}else{stop();garLog('Radio off')}},
+    next(d){idx=(idx+d+ST.length)%ST.length;if(on&&active){load();garLog(ST[idx].n)}else if(active)ui(true)}
+  };
+  el.onclick=()=>api.toggle();
+  return api;
+})();
 $('#gPrompt').onclick=tryDrive;
 addEventListener('keydown',e=>{
   if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='KeyP'){if(tryDrive())e.preventDefault()}
-  else if(e.code==='KeyH'&&GAR.driving)SFX.horn();
+  else if(e.code==='KeyH'&&GAR.driving)SFX.horn(GAR.driving.type);
+  else if(e.code==='KeyR'&&GAR.driving&&GAR.driving.manual)Radio.toggle();
+  else if((e.code==='BracketRight'||e.code==='Period')&&GAR.driving)Radio.next(1);
+  else if((e.code==='BracketLeft'||e.code==='Comma')&&GAR.driving)Radio.next(-1);
   else if(e.code==='KeyV'){GAR.valetAuto=!GAR.valetAuto;GAR.valet.car=null;GAR.valet.path=[];garLog('Auto valet '+(GAR.valetAuto?'on — the robot parks vehicles by itself':'off'))}
 });
 $('#bGarage').onclick=()=>{if(GAR.driving)return;robot.position.set(-16.5,0,17);heading=Math.PI/2;act=null;vy=0;grounded=true;vaulting=false;auto=false;$('#bAuto').classList.remove('on');az=Math.PI-.55;el=.4;dist=17;select(null)};
