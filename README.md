@@ -31,7 +31,7 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 - Egyptian street-dance (mahraganat) choreography synced to the song's detected beat
 - **Parking garage (final project):** entry / exit barriers, 8 slots, queue of arriving vehicles, drive-it-yourself physics, parking detection, fees, minimap and a live HUD
 - Realistic vehicles: sedan, hatchback, SUV, pickup and a **three-wheel tuk-tuk**, sized against the robot
-- **Car radio** with live Egyptian stations (mahraganat / shaabi, Arabic rap, pop, Om Kalthoum…); drop your own mp3s in `radio/` + `radio/playlist.json` to add a playlist station
+- **Car radio** with live Egyptian stations (mahraganat / shaabi, Arabic rap, pop, Om Kalthoum…); plays by default when you get in, and an **offline station** (public-domain 1914/1931 Egyptian recordings in `radio/` with generated station jingles) takes over when there is no internet — add your own mp3s via `radio/playlist.json`
 - Each vehicle has its own engine (gears and revs), horn, door, start and crash sound — the tuk-tuk putters, the pickup clatters like a diesel
 - Engine sound that follows your speed (tuk-tuk putters), tyre screech, reverse beep, crash sound with sparks, smoke and camera shake, headlights
 - The robot climbs in with an animation and sits visibly inside the (see-through) vehicle

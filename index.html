@@ -131,13 +131,18 @@ h3{font-weight:600}
 #gPrompt{position:absolute;bottom:128px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(10,16,34,.8);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:7px 18px 7px 8px;color:var(--text);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;z-index:5}
 #gPrompt kbd{background:#fff;color:#0b1020;border-radius:7px;padding:3px 10px;font:700 12.5px Inter,system-ui,sans-serif;box-shadow:0 2px 0 #9aa6c9}
 #gPrompt small{color:var(--mute);font-weight:500;font-size:12.5px}
-#gRadio{position:absolute;bottom:178px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(10,16,34,.8);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:6px 16px 6px 8px;color:var(--text);font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;z-index:5}
-#gRadio kbd{background:#fff;color:#0b1020;border-radius:6px;padding:2px 8px;font:700 12px Inter,system-ui,sans-serif;box-shadow:0 2px 0 #9aa6c9}
-#gRadio small{color:var(--mute);font-weight:500;font-size:12px}#gRadio.on b{color:var(--cyan)}
-#gToast{position:absolute;top:70px;left:50%;transform:translate(-50%,-8px);background:rgba(10,16,34,.8);backdrop-filter:blur(8px);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 16px;font:600 13px Inter,system-ui,sans-serif;opacity:0;pointer-events:none;transition:.25s;z-index:5;white-space:nowrap}
+#gRadio{position:absolute;top:66px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(10,16,34,.86);backdrop-filter:blur(12px);border:1px solid var(--cyan);border-radius:16px;padding:8px 12px;color:var(--text);font:600 13px Inter,system-ui,sans-serif;white-space:nowrap;z-index:6;box-shadow:0 6px 24px rgba(0,229,255,.18)}
+#gRadio button{font:700 15px Inter,system-ui,sans-serif;color:var(--text);background:rgba(255,255,255,.1);border:0;border-radius:8px;min-width:30px;height:28px;padding:0 8px;cursor:pointer}
+#gRadio button:hover{background:rgba(255,255,255,.2)}#gRadio button.tog{font-size:11.5px;letter-spacing:.04em}#gRadio.on button.tog{background:var(--cyan);color:#06222b}
+#gRadio .nm{display:flex;flex-direction:column;min-width:150px;line-height:1.25}#gRadio .nm small{color:var(--mute);font-weight:500;font-size:11.5px}
+#gRadio .eq{display:flex;align-items:flex-end;gap:2px;height:18px}#gRadio .eq i{width:3px;height:4px;background:var(--mute);border-radius:2px}
+#gRadio.on .eq i{background:var(--cyan);animation:eq .8s ease-in-out infinite}#gRadio.on .eq i:nth-child(2){animation-delay:.2s}#gRadio.on .eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:18px}}
+#gRadio .keys{color:var(--mute);font-weight:500;font-size:11px}
+#gToast{position:absolute;top:122px;left:50%;transform:translate(-50%,-8px);background:rgba(10,16,34,.8);backdrop-filter:blur(8px);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 16px;font:600 13px Inter,system-ui,sans-serif;opacity:0;pointer-events:none;transition:.25s;z-index:5;white-space:nowrap}
 #gToast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:800px){.two{grid-template-columns:1fr}#info{top:auto;bottom:250px;left:12px;width:230px;padding:10px}#info p{font-size:12px}nav ul{display:none}#joy{--ks:60px;width:144px;height:144px}.face{transform:scale(.8);transform-origin:bottom right}.tools{bottom:auto;top:62px;font-size:12px}#status{bottom:auto;top:108px}.hint{display:none}footer{text-align:center;color:var(--mute);padding:40px 20px;border-top:1px solid var(--line);margin-top:50px;font-size:14px;display:flex;justify-content:center;align-items:center;gap:8px}}
-@media(max-width:800px){#gRadio{bottom:240px}#gPrompt{bottom:190px}#gToast{top:100px}}
+@media(max-width:800px){#gRadio{top:94px;padding:6px 8px;gap:6px}#gRadio .nm{min-width:100px}#gRadio .keys{display:none}#gPrompt{bottom:190px}#gToast{top:150px}}
 </style>
 </head>
 <body>
@@ -325,7 +330,7 @@ h3{font-weight:600}
         <tr><td><kbd>Enter</kbd> (or <kbd>P</kbd>)</td><td>Get in / out of the nearest vehicle</td></tr>
         <tr><td><kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd></td><td>Gas, brake / reverse, steer (the camera follows behind)</td></tr>
         <tr><td><kbd>H</kbd></td><td>Horn (each vehicle has its own horn and engine sound)</td></tr>
-        <tr><td><kbd>R</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Car radio on/off · previous / next station (live Egyptian stations: mahraganat, Arabic rap, pop…)</td></tr>
+        <tr><td><kbd>R</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Car radio on/off · previous / next station. Plays by default when you get in; live Egyptian stations plus an <b>offline</b> station (old public-domain recordings with station jingles) that takes over when there is no internet</td></tr>
         <tr><td>Click a vehicle</td><td>See its type, plate, slot, stay time and fee</td></tr>
         <tr><td><kbd>V</kbd> — <b>Auto valet</b></td><td>Optional: the robot walks to vehicles that need a driver and parks / retrieves them by itself</td></tr>
       </table>
@@ -918,6 +923,13 @@ const SFX=(()=>{
       if(type==='tuk'){for(let i=0;i<3;i++){tone(70+i*12,.12,{type:'square',f2:110,vol:.09,delay:i*.14});noise(.1,{f:250,f2:500,vol:.1,delay:i*.14})}tone(60,.3,{type:'sawtooth',f2:100,vol:.07,delay:.45})}
       else if(type==='pickup'){tone(60,.7,{type:'sawtooth',f2:130,vol:.1});noise(.7,{f:250,f2:600,vol:.14});noise(.3,{f:900,q:3,vol:.06,delay:.5})}
       else{tone(85,.4,{type:'sawtooth',f2:170,vol:.1});noise(.35,{f:300,f2:700,vol:.12});tone(60,.25,{type:'square',f2:110,vol:.06,delay:.35})}
+    },
+    // فاصل إذاعي قصير (جينجل) على مقام الحجاز بنقرات شبه العود + دقّة طبلة، بيتشغّل بين الأغاني في المحطة الأوفلاين.
+    jingle(){
+      const N=[293.7,370,392,370,311.1,293.7,440,587.3];
+      N.forEach((f,i)=>{tone(f,.4,{type:'triangle',vol:.13,delay:i*.17});tone(f*2.003,.18,{type:'sine',vol:.05,delay:i*.17});noise(.03,{f:3000,q:2,vol:.05,delay:i*.17})});
+      tone(587.3,.9,{type:'triangle',vol:.1,delay:N.length*.17});tone(293.7,.9,{type:'triangle',vol:.1,delay:N.length*.17});
+      [0,.51,.68,1.02,1.19].forEach((d,i)=>{tone(i%2?900:110,.1,{f2:i%2?500:60,vol:.18,delay:d});noise(.05,{f:i%2?4000:300,q:1,vol:.1,delay:d})});
     },
     // صرير الإطارات.
     skid(v){noise(.35,{f:2400,f2:1500,q:5,vol:.05+.1*v})},
@@ -1998,7 +2010,8 @@ function update(dt){
 
   // status
   let st='Idle';
-  if(!grounded)st=vaulting?'Vaulting':'Airborne';
+  if(GAR.seatMan)st=GAR.seatDir<0?'Getting out':GAR.seatK<1?'Getting in':'Driving '+(VEH_NAME[GAR.driving.type]||'');
+  else if(!grounded)st=vaulting?'Vaulting':'Airborne';
   else if(act)st={wave:'Waving',dance:'Dancing',spin:'Spinning'}[act];
   else if(moving){
     const n=[];if(my>.4)n.push('Forward');if(my<-.4)n.push('Back');if(mx<-.4)n.push('Left');if(mx>.4)n.push('Right');
@@ -2128,7 +2141,7 @@ $('#bAuto').onclick=function(){auto=!auto;if(auto)aiReset();this.classList.toggl
 $('#bReset').onclick=()=>{robot.position.set(0,0,0);heading=0;act=null;vy=0;grounded=true;vaulting=false;auto=false;$('#bAuto').classList.remove('on');az=.45;el=.32;dist=13;select(null)};
 
 // ----- garage controls: Enter / P get in or out, H horn, V auto valet, toolbar button goes to the garage -----
-// ----- car radio: live internet stations (mahraganat / shaabi first) that play while you sit in a vehicle; R on/off, [ ] change station -----
+// ----- car radio: default station plays as soon as you sit in a vehicle; live stations + an OFFLINE station (public-domain tracks with station idents); R on/off, [ ] change -----
 const Radio=(()=>{
   const A=new Audio();A.preload='none';A.volume=.7;
   const ST=[
@@ -2139,31 +2152,52 @@ const Radio=(()=>{
     {n:'Arab Mix FM',d:'Arabic mix',u:'https://stream.zeno.fm/na3vpvn10qruv'},
     {n:'Om Kalthoum',d:'Classic Egyptian',u:'https://stream.zeno.fm/zsgrfxg71s8uv'},
     {n:'Quran Radio Cairo',d:'Recitation',u:'https://stream.radiojar.com/8s5u5tpdtwzuv'},
+    {n:'Cairo FM (offline)',d:'Old Egyptian recordings · works without internet',files:['radio/dahre-1914.mp3','radio/hijaz1-1931.mp3','radio/sika-1931.mp3','radio/hijaz2-1931.mp3'],k:0,ident:true},
     {n:'Robot FM',d:'Built-in dance track',u:'dance.mp3?v=2'}
   ];
-  let idx=0,on=false,active=false,fails=0,html='';
+  const OFF=ST.findIndex(x=>x.ident);
+  let idx=ST.findIndex(x=>x.n==='Wa3 Radio'),on=true,active=false,fails=0,html='';   // 2nd station is the default
   const el=document.getElementById('gRadio');
-  // لو فيه ملف radio/playlist.json (أسماء ملفات mp3 جوه فولدر radio) بيظهر كمحطة "My playlist" أول القايمة.
-  fetch('radio/playlist.json').then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l)&&l.length)ST.unshift({n:'My playlist',d:l.length+' tracks',files:l.map(f=>'radio/'+f),k:Math.floor(Math.random()*l.length)})}).catch(()=>{});
-  // يشغّل المحطة الحالية.
-  function load(){const st=ST[idx];A.src=st.files?st.files[st.k%st.files.length]:st.u;A.play().catch(()=>{})}
+  // لو فيه ملف radio/playlist.json (أسماء mp3 جوه فولدر radio) بيظهر كمحطة "My playlist" قبل المحطة الأوفلاين.
+  fetch('radio/playlist.json').then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l)&&l.length){const cur=ST[idx];ST.splice(OFF,0,{n:'My playlist',d:l.length+' tracks · offline',files:l.map(f=>'radio/'+f),k:Math.floor(Math.random()*l.length)});idx=ST.indexOf(cur)}}).catch(()=>{});
+  // يشغّل المحطة الحالية (ولو مفيش إنترنت يحوّل للمحطة الأوفلاين).
+  function load(){
+    let st=ST[idx];
+    if(!st.files&&navigator.onLine===false){idx=ST.findIndex(x=>x.ident);st=ST[idx];garLog('No internet — Cairo FM (offline)')}
+    A.src=st.files?st.files[st.k%st.files.length]:st.u;A.play().catch(()=>{});
+  }
   // يوقف البث تمامًا (عشان ما يفضلش يحمّل).
   function stop(){A.pause();A.removeAttribute('src');A.load()}
-  // يظهر/يحدّث شريط الراديو تحت.
+  // شريط الراديو الواضح فوق في النص: أزرار السابق/التالي والتشغيل واسم المحطة.
   function ui(show){
-    const st=ST[idx],h=show?(on?'<kbd>R</kbd> <b>Radio</b> '+st.n+' <small>'+st.d+'</small> <kbd>[</kbd><kbd>]</kbd>':'<kbd>R</kbd> Radio off'):'';
+    const st=ST[idx],h=show?'<button data-a="prev" title="Previous station ([)">‹</button><span class="eq"><i></i><i></i><i></i></span><span class="nm"><span>'+st.n+'</span><small>'+(on?st.d:'Radio off')+'</small></span><button data-a="next" title="Next station (])">›</button><button class="tog" data-a="tog" title="Radio on/off (R)">'+(on?'ON':'OFF')+'</button><span class="keys">R · [ ]</span>':'';
     if(h!==html){html=h;el.innerHTML=h;el.style.display=h?'flex':'none';el.classList.toggle('on',on)}
   }
   A.addEventListener('playing',()=>{fails=0});
-  A.addEventListener('ended',()=>{const st=ST[idx];if(st.files&&on&&active){st.k++;load()}});
-  A.addEventListener('error',()=>{if(!A.getAttribute('src')||!on||!active)return;if(++fails>ST.length){garLog('Radio: no station reachable (offline?)');on=false;stop();return}garLog('Station unavailable — next one');setTimeout(()=>api.next(1),700)});
+  // بعد كل أغنية في المحطة الأوفلاين: جينجل إذاعي (وصوت مذيع لو الجهاز فيه صوت عربي) ثم الأغنية اللي بعدها.
+  A.addEventListener('ended',()=>{
+    const st=ST[idx];if(!st.files||!on||!active)return;
+    st.k++;
+    if(st.ident){
+      SFX.jingle();
+      try{if('speechSynthesis' in window&&speechSynthesis.getVoices().some(v=>/^ar/i.test(v.lang))){const u=new SpeechSynthesisUtterance('إذاعة الروبوت من القاهرة');u.lang='ar-EG';u.volume=.8;setTimeout(()=>speechSynthesis.speak(u),1700)}}catch(_){}
+      setTimeout(()=>{if(on&&active&&ST[idx]===st)load()},3600);
+    }else load();
+  });
+  A.addEventListener('error',()=>{
+    if(!A.getAttribute('src')||!on||!active)return;
+    if(ST[idx].files){setTimeout(()=>{ST[idx].k++;if(on&&active)load()},500);return}
+    if(++fails>2){fails=0;idx=ST.findIndex(x=>x.ident);garLog('Station unreachable — switching to Cairo FM (offline)');load();ui(true);return}
+    garLog('Station unavailable — next one');setTimeout(()=>api.next(1),700);
+  });
   const api={
+    audio:A,
     // بيتنادى كل فريم: show = الروبوت قاعد في مركبة.
     tick(show){if(show!==active){active=show;if(active&&on)load();else if(!active)stop()}A.muted=SFX.muted;ui(show)},
     toggle(){if(!active)return;on=!on;fails=0;if(on){load();garLog('Radio on — '+ST[idx].n)}else{stop();garLog('Radio off')}},
-    next(d){idx=(idx+d+ST.length)%ST.length;if(on&&active){load();garLog(ST[idx].n)}else if(active)ui(true)}
+    next(d){idx=(idx+d+ST.length)%ST.length;fails=0;if(on&&active){load();garLog(ST[idx].n)}}
   };
-  el.onclick=()=>api.toggle();
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='tog')api.toggle();else if(a==='next')api.next(1);else if(a==='prev')api.next(-1)});
   return api;
 })();
 $('#gPrompt').onclick=tryDrive;
