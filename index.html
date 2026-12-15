@@ -1313,8 +1313,10 @@ makeGate('out',OUT_X,Z0+2.5,-1,12.6,27);
 // لوحة "FREE n / FULL" فوق كشك الدخول.
 const signTex=canvasTex(256,128,()=>{});
 let signTexB=null;
-const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));
+const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:signTex}));
 signMesh.position.set(-12.6,5.6,27);signMesh.rotation.y=-Math.PI/2;scene.add(signMesh);
+// وش تاني للافتة من الناحية التانية عشان الكلام ما يبانش معكوس.
+const signBack=signMesh.clone();signBack.position.x+=.05;signBack.rotation.y=Math.PI/2;scene.add(signBack);
 const signPost=new THREE.Mesh(new THREE.BoxGeometry(.18,1.6,.18),new THREE.MeshStandardMaterial({color:0x445066}));signPost.position.set(-12.6,4.0,27);scene.add(signPost);
 // يرسم اللوحة: عدد المواقف الفاضية بالأخضر أو FULL بالأحمر.
 function drawSign(n,tex){
@@ -1403,7 +1405,7 @@ zoneLabel('◄ DESERT',-95,7,Z0-9);zoneLabel('MEADOW ►',95,7,Z0-9);zoneLabel('
   [GX0-.2,GX1+.2].forEach(x=>{block(X+x,15.525,.4,10.45,.45);block(X+x,30.975,.4,10.45,.45)});
   for(let r=0;r<2;r++)for(let i=0;i<SLOT_N;i++)GAR.slots.push({id:(r?'D':'C')+(i+1),x:X-7.5+i*SLOT_W,z:r?ROW_B:ROW_A,row:r,lot:'B',state:'free',car:null});
   signTexB=canvasTex(256,128,()=>{});
-  const sm=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:signTexB,side:THREE.DoubleSide}));sm.position.set(X-12.6,5.6,27);sm.rotation.y=-Math.PI/2;scene.add(sm);
+  const sm=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:signTexB}));sm.position.set(X-12.6,5.6,27);sm.rotation.y=-Math.PI/2;scene.add(sm);const sb=sm.clone();sb.position.x+=.05;sb.rotation.y=Math.PI/2;scene.add(sb);
   const sp=new THREE.Mesh(new THREE.BoxGeometry(.18,1.6,.18),new THREE.MeshStandardMaterial({color:0x445066}));sp.position.set(X-12.6,4.0,27);scene.add(sp);
 }
 
