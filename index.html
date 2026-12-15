@@ -1316,7 +1316,7 @@ function spawnCar(force){
   if(!force&&GAR.cars.filter(c=>c.state==='queue').length>=2)return false;
   const L='ABDEGHKLMNRSTWXZ',pl=()=>L[Math.floor(Math.random()*L.length)];
   const plate=pl()+pl()+pl()+' '+(1000+Math.floor(Math.random()*9000));
-  const type=VEH_BAG[Math.floor(Math.random()*VEH_BAG.length)];
+  const type=GAR.nextId===0?'tuk':VEH_BAG[Math.floor(Math.random()*VEH_BAG.length)];   // the very first vehicle is always a tuk-tuk
   const col=type==='tuk'?[0xf2c230,0xf2c230,0x2f9e5b,0x2a6fd6,0xd94a4a,0xff8a1f][Math.floor(Math.random()*6)]:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)];
   const m=makeVehicle(type,col,plate);
   const c={...m,id:++GAR.nextId,x:-32,z:Z0,h:Math.PI/2,v:0,steer:0,state:'queue',why:'',path:[{x:IN_STOP,z:Z0,wait:'in'}],i:0,slot:null,gate:null,permit:false,valet:false,manual:false,claimed:false,ready:false,askAt:undefined,plate,px:-32,parkedAt:0,leaveAt:0};
