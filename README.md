@@ -4,7 +4,9 @@
 
 **[▶ Play it live](https://robot-3d-project.vercel.app/)**
 
-An interactive 3D robot built with [Three.js](https://threejs.org/): a robot made of separate parts that walks, sprints, jumps over parkour obstacles, changes skins, and dances to a song. No build step — open `index.html`.
+An interactive 3D robot built with [Three.js](https://threejs.org/): a robot made of separate parts that walks, sprints, jumps over parkour obstacles, changes skins, and dances to a song.
+
+**Final project:** the same robot now runs a **parking garage simulation** — you walk the robot to a car or a three-wheel tuk-tuk, get in, drive it through the entry gate, park it, and later drive it out through the exit gate, where the fee is charged. No build step — open `index.html`.
 
 <p align="center">
   <img src="docs/screenshots/01-hero.jpg" alt="The robot in the arena" width="49%">
@@ -13,6 +15,9 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
   <img src="docs/screenshots/06-customize.jpg" alt="Skin customizer" width="49%">
   <img src="docs/screenshots/07-explode.jpg" alt="Exploded parts view" width="49%">
   <img src="docs/screenshots/05-dance-kick.jpg" alt="Dance finale pose" width="49%">
+  <img src="docs/screenshots/08-garage.jpg" alt="Driving a tuk-tuk into the garage" width="49%">
+  <img src="docs/screenshots/10-vehicles.jpg" alt="Sedan, SUV and hatchback parked next to the robot" width="49%">
+  <img src="docs/screenshots/11-vehicles-close.jpg" alt="Three-wheel tuk-tuk" width="49%">
 </p>
 
 ## Features
@@ -22,6 +27,9 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 - Parkour course (stairs, box climb, vault walls, sprint hops) with a minimap
 - Skin customizer: colors, outfits, presets, skins saved in `localStorage`
 - Egyptian street-dance (mahraganat) choreography synced to the song's detected beat
+- **Parking garage (final project):** entry / exit barriers, 8 slots, queue of arriving vehicles, drive-it-yourself physics, parking detection, fees, minimap and a live HUD
+- Realistic vehicles: sedan, hatchback, SUV, pickup and a **three-wheel tuk-tuk**, sized against the robot
+- Optional **Auto valet**: the robot parks and retrieves vehicles by itself
 - Synthesized sound effects (Web Audio), fullscreen mode
 
 ## Run
@@ -41,6 +49,9 @@ Open <http://localhost:8765>.
 | `Space` | Jump |
 | `E` / `R` / `T` | Wave / Dance / Spin |
 | `M` / `F` | Mute / Fullscreen |
+| `Enter` (or `P`) | Get in / out of the nearest vehicle |
+| `W` `S` `A` `D` / joystick (while driving) | Gas, brake / reverse, steer |
+| `H` | Horn |
 | Mouse | Drag = orbit, wheel = zoom, click = inspect a part |
 
 `dance.mp3` is the default dance song; replace the file or pick another in the Customize panel.
@@ -98,6 +109,18 @@ HTML وCSS وJavaScript ومكتبة **Three.js** (فوق WebGL) لعرض الـ
 
 **١٢. أصعب التحديات؟**
 (١) مزامنة الحركة مع إيقاع الأغنية، (٢) إن الروبوت ما يخترقش الأرض وهو بينزل في الحركات الواطية، (٣) ربط الحركات ببعض من غير ما تتعارض (مشي وقفز ورقص).
+
+**١٢-أ. إيه هو المشروع النهائي (الجراج)؟**
+دمجنا الروبوت مع محاكاة جراج سيارات بدخول وخروج: الروبوت هو السواق، بيمشي لعربية (أو توك توك) واقفة قدام بوابة الدخول، يركبها (زر Enter)، يسوقها بنفسه بالكيبورد أو الجويستيك، يدخلها البوابة ويركنها في موقف، وبعدين لما صاحبها يرجع يطلّعها من بوابة الخروج ويتحسب الحساب.
+
+**١٢-ب. السواقة والتصادم اتعملوا إزاي؟**
+نموذج بسيط للسيارة: سرعة + زاوية توجيه + طول الشاسيه (bicycle model)، وبنكتشف التصادم مع الأسوار والعربيات التانية بمستطيلات مائلة (SAT). والبوابة بتفتح لما العربية تقرّب وبتقفل بعدها، ولو العربية خبطت في بوابة مقفولة أو رصيف بتقف.
+
+**١٢-ج. الموقف بيتعرف إزاي والأجرة بتتحسب إزاي؟**
+لما تنزل من العربية بنشوف هل مركزها وزاويتها جوه موقف فاضي (والـ HUD بيقولك aligned ✓). كل ثانية حقيقية = 10 دقايق محاكاة، والأجرة 10 جنيه لكل ساعة بدأت، وبتتحسب لحظة عبور بوابة الخروج.
+
+**١٢-د. العربيات والتوك توك اتعملوا إزاي؟**
+من غير ملفات جاهزة: بنرسم الشكل الجانبي للعربية (سيدان، هاتشباك، SUV، بيك أب) ونعمل له extrude بحواف مدوّرة، ونضيف زجاج وأنوار ولوحة أرقام وعجلات بتلف. التوك توك بثلاث عجلات (واحدة قدام واتنين ورا) وسقف وجوانب مفتوحة. وكلهم بحجم واقعي نسبةً لحجم الروبوت.
 
 **١٣. إيه اللي ممكن نطوّره؟**
 لعب جماعي أونلاين، شخصيات وحركات أكتر، أماكن باركور جديدة، ونقاط ومراحل.
