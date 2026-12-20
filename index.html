@@ -59,8 +59,9 @@ nav ul a{color:var(--mute);transition:.2s}nav ul a:hover{color:var(--cyan)}
 #dash{position:absolute;right:172px;top:78px;width:300px;height:120px;pointer-events:none;display:none}
 #stage.driving #dash{display:block}
 #stage.driving .face button{display:none}
-.face .exit,.face .horn,.face .brake{display:none}
-#stage.driving .face .exit,#stage.driving .face .horn,#stage.driving .face .brake{display:flex}
+.face .exit,.face .horn,.face .brake,.face .paint{display:none}
+#stage.driving .face .exit,#stage.driving .face .horn,#stage.driving .face .brake,#stage.driving .face .paint{display:flex}
+.face .paint{right:124px;top:0}.face .paint i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;display:block}
 .face .exit{right:0;bottom:0;width:88px;height:88px;border-color:var(--cyan);box-shadow:0 0 16px rgba(0,229,255,.2),0 8px 22px rgba(0,0,0,.4)}
 .face .brake{right:100px;bottom:0;width:80px;height:80px;border-color:var(--orange)}
 .face .horn{right:40px;top:0}
@@ -242,6 +243,7 @@ h3{font-weight:600}
       <button class="jump" data-act="jump"><svg class="ic"><use href="#i-jump"/></svg><small>Jump</small></button>
       <button class="exit" id="bExit"><svg class="ic"><use href="#i-x"/></svg><small>Exit</small></button>
       <button class="brake" id="bBrake"><svg class="ic"><use href="#i-down"/></svg><small>Brake</small></button>
+      <button class="paint" id="bPaint" title="Change paint colour (C)"><i id="paintDot"></i><small>Paint</small></button>
       <button class="horn" id="bHorn"><svg class="ic"><use href="#i-music"/></svg><small>Horn</small></button>
     </div>
   </div>
@@ -342,7 +344,7 @@ h3{font-weight:600}
       <h3>How the simulation works</h3>
       <table>
         <tr><th>Part</th><th>Implementation</th></tr>
-        <tr><td>Vehicles</td><td>real downloaded 3D models (CC0, mint.gg): sedans/hatchbacks, SUVs, pickups, grand-tourer coupes, supercars and an auto-rickshaw tuk-tuk. Each type has its own handling (top speed, acceleration, braking, steering lock), body pitch/roll and engine sound. Wheels spin and steer on everything except the supercars and the tuk-tuk (single-mesh models). If the model files cannot load (for example when opening index.html straight from disk) the game falls back to simple built-in cars</tr>
+        <tr><td>Vehicles</td><td>Real 3D car models from Sketchfab (see models/CREDITS.md for authors and licences): Hyundai Elantra N, BYD Seal, BYD Atto 3, BYD Yangwang U8, Toyota Fortuner, Hyundai Ioniq 5 N, Porsche Taycan Turbo GT, Xiaomi SU7 Max and a tuk-tuk. Every car is scaled to its real length, using the same scale as the 1.7 m robot. Each car has its own handling and its own sound. Electric cars have a motor whine with no gear shifts; petrol and diesel cars have an engine with gears. Press C (or the Paint button) while driving to change the paint colour. If the model files cannot load (for example when index.html is opened straight from disk), the game falls back to simple built-in cars.</td></tr>
         <tr><td>Scale</td><td>Sized against the robot: a car is about 9 units long, the robot is about 4 units tall</td></tr>
         <tr><td>Driving</td><td>A simple car model: speed, steering angle and wheelbase (a "bicycle model"); collisions use rotated rectangles (SAT)</td></tr>
         <tr><td>World</td><td>The tiled square plaza (with the parking garage and the parkour course) is the centre of a large map: a highway leads east to a green meadow with <b>Garage B</b> (8 more slots, self-service) and west to a desert. Vehicles collide with trees, rocks, curbs and gates.</td></tr>
@@ -710,7 +712,9 @@ function Cap(r,len,r2){
   return new THREE.LatheGeometry(pts,28);
 }
 
-const robot=new THREE.Group();scene.add(robot);
+const WU=1.9;   // world units per metre (cars, roads and robot all use this one scale)
+const RS=.7;    // robot scale: the model is 4.6 units tall, × .7 ≈ 3.2 u ≈ 1.7 m — a real person's height
+const robot=new THREE.Group();scene.add(robot);robot.scale.setScalar(RS);
 const body=new THREE.Group();robot.add(body);
 
 // torso
@@ -910,6 +914,14 @@ const SFX=(()=>{
     pickup:{h:1.5,hv:.4,w:0,base:25,top:78, sq:.5,lp:360,lpR:700, lfo:'square', l0:11,l1:26,depth:.40,gear:5,gain:.15,ns:.16},   // diesel clatter
     wedge :{h:3,hv:.3,w:1,base:58,top:270,sq:.9,lp:900,lpR:2600,lfo:'sine',l0:9,l1:22,depth:.07,gear:6,gain:.12,ns:.08},   // high-revving exotic engine
     gt    :{h:1.5,hv:.4,w:.5,base:46,top:200,sq:.7,lp:600,lpR:1800,lfo:'sine',l0:7,l1:16,depth:.12,gear:6,gain:.13,ns:.09},   // V8 howl
+    petrol:{h:2,hv:.35,w:.25,base:48,top:215,sq:.8,lp:650,lpR:1900,lfo:'sine',l0:8,l1:18,depth:.12,gear:6,gain:.13,ns:.09},   // Elantra N turbo 4-cyl
+    diesel:{h:1.5,hv:.4,w:.2,base:24,top:74, sq:.5,lp:340,lpR:650, lfo:'square',l0:11,l1:24,depth:.42,gear:6,gain:.15,ns:.16},   // Fortuner 2.8 diesel clatter
+    ev_n  :{h:2,hv:.4,w:.6,base:52,top:240,sq:.9,lp:800,lpR:2300,lfo:'sine',l0:9,l1:21,depth:.1,gear:8,gain:.12,ns:.07},    // Ioniq 5 N: synthetic "N e-shift" engine with 8 fake gears
+    // electric motors: no gears, an inverter whine that rises with speed. w0/w1 whine Hz, r2 second tone ratio, hum Hz
+    ev_byd:{ev:1,w0:180,w1:1250,r2:1.5,wave:'sine',hum:55,hv:.05,wv:.035,gain:.9},           // BYD: soft, low whine
+    ev_big:{ev:1,w0:120,w1:820,r2:1.25,wave:'triangle',hum:42,hv:.08,wv:.03,gain:1},         // Yangwang U8: big, deep hum
+    ev_su7:{ev:1,w0:260,w1:2400,r2:2,wave:'sine',hum:60,hv:.04,wv:.045,gain:.9},             // Xiaomi: high, clean turbine-like whine
+    ev_taycan:{ev:1,w0:90,w1:1500,r2:1.5,wave:'sawtooth',hum:48,hv:.07,wv:.03,gain:1,sci:1}, // Taycan: Porsche Electric Sport Sound — fuller, sci-fi
     tuk   :{h:2,hv:.2,w:0,base:30,top:104,sq:.7,lp:520,lpR:950, lfo:'sawtooth',l0:8,l1:27,depth:.58,gear:3,gain:.17,ns:.12}    // single-cylinder putt-putt
   };
   let eng=null;
@@ -918,8 +930,29 @@ const SFX=(()=>{
     e.g.gain.setTargetAtTime(.0001,t,.08);e.gw.gain.setTargetAtTime(0,t,.05);e.ng.gain.setTargetAtTime(0,t,.05);
     [e.o1,e.o2,e.o3,e.ow,e.lfo,e.ns].forEach(n=>{try{n.stop(t+.5)}catch(_){}});
   }
+  // صوت الموتور الكهربا: صفير الإنفرتر بيعلى مع السرعة + طنين خفيف + صوت الكاوتش والهوا.
+  function evOn(type,P){
+    const t=ctx.currentTime,mk=(w,f)=>{const o=ctx.createOscillator();o.type=w;o.frequency.value=f;o.start(t);return o};
+    const w1=mk(P.wave,P.w0),w2=mk('sine',P.w0*P.r2),hum=mk('triangle',P.hum);
+    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=P.sci?900:4000;lp.Q.value=P.sci?4:.7;
+    const gw=ctx.createGain(),g2=ctx.createGain(),gh=ctx.createGain(),g=ctx.createGain();gw.gain.value=0;g2.gain.value=0;gh.gain.value=0;g.gain.value=P.gain;
+    w1.connect(lp);lp.connect(gw);w2.connect(g2);hum.connect(gh);[gw,g2,gh].forEach(n=>n.connect(g));g.connect(master);
+    const ns=ctx.createBufferSource();ns.buffer=buf;ns.loop=true;ns.start(t);const nf=ctx.createBiquadFilter();nf.type='lowpass';nf.frequency.value=600;
+    const ng=ctx.createGain();ng.gain.value=0;ns.connect(nf);nf.connect(ng);ng.connect(master);
+    eng={ev:1,type,P,g,gw,g2,gh,w1,w2,hum,lp,ng,nf,ns,o1:w1,o2:w2,o3:hum,ow:ns,lfo:hum,gr:0,cut:0};
+  }
+  function evUpdate(e,sp,thr){
+    const P=e.P,t=ctx.currentTime,a=Math.min(1,Math.abs(sp)),ta=Math.abs(thr),load=.35+.65*ta;
+    const f=P.w0+(P.w1-P.w0)*a;
+    e.w1.frequency.setTargetAtTime(f,t,.05);e.w2.frequency.setTargetAtTime(f*P.r2,t,.05);
+    if(P.sci)e.lp.frequency.setTargetAtTime(500+2200*a*load,t,.08);
+    e.gw.gain.setTargetAtTime(P.wv*(.25+.75*a)*load,t,.08);e.g2.gain.setTargetAtTime(P.wv*.35*a*load,t,.08);
+    e.gh.gain.setTargetAtTime(P.hv*(.4+.6*ta),t,.1);
+    e.ng.gain.setTargetAtTime(.09*a*a,t,.15);e.nf.frequency.setTargetAtTime(300+1400*a,t,.15);   // tyre roll + wind
+  }
   function engineOn(type){
-    const P=PROF[type]||PROF.sedan,o1=ctx.createOscillator(),o2=ctx.createOscillator(),lfo=ctx.createOscillator(),lp=ctx.createBiquadFilter(),g=ctx.createGain(),trem=ctx.createGain(),lg=ctx.createGain();
+    const PP=PROF[type];if(PP&&PP.ev)return evOn(type,PP);
+    const P=PP||PROF.sedan,o1=ctx.createOscillator(),o2=ctx.createOscillator(),lfo=ctx.createOscillator(),lp=ctx.createBiquadFilter(),g=ctx.createGain(),trem=ctx.createGain(),lg=ctx.createGain();
     o1.type='sawtooth';o2.type='square';lfo.type=P.lfo;lp.type='lowpass';lp.Q.value=2.5;g.gain.value=.0001;
     trem.gain.value=1-P.depth;lg.gain.value=P.depth;lfo.connect(lg);lg.connect(trem.gain);
     o1.connect(lp);o2.connect(lp);lp.connect(trem);trem.connect(g);g.connect(master);
@@ -934,6 +967,7 @@ const SFX=(()=>{
   function engine(type,sp,thr){
     if(!ok()){engineOff();return}
     if(!eng||eng.type!==type){engineOff();engineOn(type)}
+    if(eng.ev)return evUpdate(eng,sp,thr);
     const e=eng,P=e.P,t=ctx.currentTime,a=Math.min(1,Math.abs(sp)),ta=Math.abs(thr);
     const x=a*P.gear,gr=Math.min(P.gear-1,Math.floor(x)),rpm=Math.min(1,.18+.62*(x-gr)+.2*ta);
     if(gr!==e.gr){if(ta>.3&&a>.05)e.cut=t+.16;e.gr=gr}                 // brief power cut + rpm drop while the gearbox shifts
@@ -1009,6 +1043,14 @@ const SFX=(()=>{
     },
     // تشغيل المحرك: التوك توك بيكحّ كام مرة، البيك أب ديزل بمارش طويل، والباقي مارش عادي.
     start(type){
+      const EP=PROF[type];
+      if(EP&&EP.ev){   // electric cars don't crank: a soft "ready" chime + the motor spinning up
+        if(type==='ev_taycan'){tone(392,.25,{type:'triangle',vol:.06});tone(587,.4,{type:'triangle',vol:.06,delay:.18});tone(80,.8,{type:'sawtooth',f2:240,vol:.05,delay:.1})}
+        else if(type==='ev_su7'){tone(880,.12,{vol:.06});tone(1175,.12,{vol:.06,delay:.12});tone(1568,.3,{vol:.05,delay:.24})}
+        else{tone(660,.15,{type:'triangle',vol:.06});tone(990,.3,{type:'triangle',vol:.05,delay:.15})}
+        tone(EP.w0*.6,.6,{f2:EP.w0*1.4,vol:.03,delay:.2});return;
+      }
+      if(type==='diesel')type='pickup';
       if(type==='tuk'){for(let i=0;i<3;i++){tone(70+i*12,.12,{type:'square',f2:110,vol:.09,delay:i*.14});noise(.1,{f:250,f2:500,vol:.1,delay:i*.14})}tone(60,.3,{type:'sawtooth',f2:100,vol:.07,delay:.45})}
       else if(type==='wedge'||type==='gt'){tone(90,.25,{type:'sawtooth',f2:300,vol:.1});tone(120,.35,{type:'sawtooth',f2:420,vol:.1,delay:.28});noise(.6,{f:400,f2:1500,vol:.1})}
       else if(type==='pickup'){tone(60,.7,{type:'sawtooth',f2:130,vol:.1});noise(.7,{f:250,f2:600,vol:.14});noise(.3,{f:900,q:3,vol:.06,delay:.5})}
@@ -1115,7 +1157,7 @@ function zoneLabel(text,x,y,z){
   sp.position.set(x,y,z);sp.scale.set(8,1.5,1);scene.add(sp);
 }
 // start-area practice blocks
-block(7,6,3,3,.5);block(-7,8,3,3,1.0);
+block(17,-2,3,3,.5);block(-17,-2,3,3,1.0);
 // zone 1: stairs + sprint gap
 for(let i=0;i<6;i++)block(-12,-10.6-i*1.2,5,1.2,.4*(i+1));
 block(-12,-19.7,5,5,2.4);block(-12,-29.2,5,5,2.4);
@@ -1307,15 +1349,17 @@ function danceStep(dt,e,D){
    gate and the fee is charged. An optional "Auto valet" lets the robot do it alone.
    Vehicles are built at a realistic size next to the robot (a car is about 2x a toy car).
    ========================================================= */
-const GX0=-10.6,GX1=10.6,GZ0=10.3,GZ1=36.2;   // lot footprint
 const Z0=23.25;                                 // z of the driving aisle (center line)
-const SLOT_W=5,SLOT_N=4,ROW_A=15,ROW_B=31.5;   // slot width, slots per row, z of the two rows
+// sized from the real cars (1.9 u per metre): a 2.6 m wide, 5.6 m deep bay and a 6 m two-way aisle
+const SLOT_W=5,SLOT_N=4,DEPTH=10.6,AISLE=11.4;
+const ROW_A=Z0-AISLE/2-DEPTH/2,ROW_B=Z0+AISLE/2+DEPTH/2;   // z of the two rows' centres
+const GX0=-10.6,GX1=10.6,GZ0=Z0-AISLE/2-DEPTH,GZ1=Z0+AISLE/2+DEPTH;   // lot footprint
 const IN_X=-12,OUT_X=12;                        // x of the entry / exit barriers
 const IN_STOP=-17.3,OUT_STOP=6.8;               // where a car stops in front of each barrier
 const SIM_MIN=10;       // simulated minutes per real second
 const FEE_HOUR=10;      // fee in EGP for every started hour
 const HOME={x:-16.5,z:17};                       // where the auto-valet robot waits when there is no work
-const CAR_COLORS=[0xd94a4a,0x3f7fe0,0xe8c547,0x35b57a,0xe8e8ee,0x8a5be0,0xe0813a,0x2a2f3d,0x39c4d6];
+const CAR_COLORS=[0xf5f5f5,0xf5f5f5,0x111214,0x8a9099,0x8a9099,0x1d4fa8,0xb3121c,0xc9b38a,0x2f8f5b];   // real-world mix: lots of white, black and silver
 const GAR={cars:[],slots:[],gates:{},inCount:0,out:0,revenue:0,auto:true,selfPark:false,valetAuto:false,driving:null,nextId:0,spawnT:1.5,t:0,clock:8*60,promptHtml:'',inspect:null,uiT:0,sign:-1,signB:-1,thr:0,steer:0,
   valet:{car:null,path:[],st:0,lx:0,lz:0,stuck:0}};
 
@@ -1325,13 +1369,13 @@ const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const clockStr=()=>{const m=Math.floor(GAR.clock)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 
 // يرسم أرضية الجراج: أسفلت + خطوط المواقف + أرقامها + خط المنتصف.
-const makeGarageTex=(L1,L2)=>canvasTex(848,1036,(g,w,h)=>{
+const makeGarageTex=(L1,L2)=>canvasTex(848,Math.round((GZ1-GZ0)*40),(g,w,h)=>{
   g.fillStyle='#161d30';g.fillRect(0,0,w,h);
   const px=40,X=x=>(x-GX0)*px,Z=z=>(z-GZ0)*px;
   g.strokeStyle='rgba(235,240,255,.75)';g.lineWidth=4;g.fillStyle='rgba(235,240,255,.5)';
   g.font='600 38px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
   [[ROW_A,L1],[ROW_B,L2]].forEach(([zc,L])=>{
-    const za=zc-4.5,zb=zc+4.5,back=L===L1?za:zb;
+    const za=zc-DEPTH/2,zb=zc+DEPTH/2,back=L===L1?za:zb;
     for(let j=0;j<=SLOT_N;j++){const x=X(-SLOT_W*SLOT_N/2+j*SLOT_W);g.beginPath();g.moveTo(x,Z(za));g.lineTo(x,Z(zb));g.stroke()}
     g.beginPath();g.moveTo(X(-SLOT_W*SLOT_N/2),Z(back));g.lineTo(X(SLOT_W*SLOT_N/2),Z(back));g.stroke();
     for(let j=0;j<SLOT_N;j++)g.fillText(L+(j+1),X(-7.5+j*SLOT_W),Z(zc));
@@ -1342,14 +1386,15 @@ const makeGarageTex=(L1,L2)=>canvasTex(848,1036,(g,w,h)=>{
 const garageFloorTex=makeGarageTex('A','B');
 const garageFloor=new THREE.Mesh(new THREE.PlaneGeometry(GX1-GX0,GZ1-GZ0),new THREE.MeshStandardMaterial({map:garageFloorTex,roughness:.85,metalness:.1}));
 garageFloor.rotation.x=-Math.PI/2;garageFloor.position.set(0,.04,(GZ0+GZ1)/2);garageFloor.receiveShadow=true;scene.add(garageFloor);
-const garageRoad=new THREE.Mesh(new THREE.PlaneGeometry(66,6),new THREE.MeshStandardMaterial({color:0x141a2b,roughness:.9,metalness:.05}));
+const garageRoad=new THREE.Mesh(new THREE.PlaneGeometry(66,AISLE),new THREE.MeshStandardMaterial({color:0x141a2b,roughness:.9,metalness:.05}));
 garageRoad.rotation.x=-Math.PI/2;garageRoad.position.set(0,.035,Z0);garageRoad.receiveShadow=true;scene.add(garageRoad);
 
 // low curbs (the robot can step over them, cars use the gaps) and the two booths (both on the south side)
 block(0,GZ0-.2,GX1-GX0+.8,.4,.45);block(0,GZ1+.2,GX1-GX0+.8,.4,.45);
-[GX0-.2,GX1+.2].forEach(x=>{block(x,15.525,.4,10.45,.45);block(x,30.975,.4,10.45,.45)});
+const curbA=(Z0-2.5+GZ0)/2,curbB=(Z0+2.5+GZ1)/2,curbL=Z0-2.5-GZ0;
+[GX0-.2,GX1+.2].forEach(x=>{block(x,curbA,.4,curbL,.45);block(x,curbB,.4,curbL,.45)});
 block(-12.6,27,2.2,2.2,3.2);block(12.6,27,2.2,2.2,3.2);
-zoneLabel('PARKING GARAGE',0,7,8);
+zoneLabel('PARKING GARAGE',0,7,GZ0-2);
 
 // slots: 4 in the north row (A) and 4 in the south row (B)
 for(let r=0;r<2;r++)for(let i=0;i<SLOT_N;i++)GAR.slots.push({id:(r?'B':'A')+(i+1),x:-7.5+i*SLOT_W,z:r?ROW_B:ROW_A,row:r,state:'free',car:null});
@@ -1457,7 +1502,7 @@ zoneLabel('◄ DESERT',-95,7,Z0-9);zoneLabel('MEADOW ►',95,7,Z0-9);zoneLabel('
   fl.rotation.x=-Math.PI/2;fl.position.set(LOT_B_X,.04,(GZ0+GZ1)/2);fl.receiveShadow=true;scene.add(fl);
   const X=LOT_B_X;
   block(X,GZ0-.2,GX1-GX0+.8,.4,.45);block(X,GZ1+.2,GX1-GX0+.8,.4,.45);
-  [GX0-.2,GX1+.2].forEach(x=>{block(X+x,15.525,.4,10.45,.45);block(X+x,30.975,.4,10.45,.45)});
+  [GX0-.2,GX1+.2].forEach(x=>{block(X+x,curbA,.4,curbL,.45);block(X+x,curbB,.4,curbL,.45)});
   for(let r=0;r<2;r++)for(let i=0;i<SLOT_N;i++)GAR.slots.push({id:(r?'D':'C')+(i+1),x:X-7.5+i*SLOT_W,z:r?ROW_B:ROW_A,row:r,lot:'B',state:'free',car:null});
   signTexB=canvasTex(256,128,()=>{});
   const sm=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:signTexB}));sm.position.set(X-12.6,5.6,27);sm.rotation.y=-Math.PI/2;scene.add(sm);const sb=sm.clone();sb.position.x+=.05;sb.rotation.y=Math.PI/2;scene.add(sb);
@@ -1500,8 +1545,8 @@ const VEH={
     body:[[-4.4,.6],[-4.4,1.45],[-3.9,1.85],[-2.3,2.0],[.3,1.9],[2.3,1.62],[3.8,1.32],[4.4,1.02],[4.4,.6]],cab:[[-2.9,1.95],[-1.9,2.7],[-.2,2.7],[1.3,1.88]],roofY:2.66,roof:[-1.85,-.1]},
   pickup:{L:9.2,W:3.7,wb:2.95,wr:.92,body:[[-4.6,.85],[-4.6,2.15],[-.85,2.15],[-.85,2.4],[2.2,2.36],[3.5,2.05],[4.6,1.7],[4.6,.85]],cab:[[-.7,2.35],[-.3,3.45],[1.5,3.45],[2.5,2.35]],roofY:3.42,roof:[-.25,1.45]}
 };
-const VEH_BAG=['sedan','sedan','suv','suv','pickup','tuk','tuk','wedge','wedge','gt','gt'];   // random mix: family cars, tuk-tuks and supercars
-const SUPER_COLORS=[0xffd200,0xff5a00,0xd90f1d,0x15b04a,0xf4f4f6,0x2c6bff];
+const VEH_BAG=['sedan','sedan','sedan','suv','suv','pickup','tuk','tuk','wedge','wedge','gt'];   // random mix: family cars, tuk-tuks and supercars
+const SUPER_COLORS=[0xf2b705,0xe2601b,0xb3121c,0x2bb8c9,0xf5f5f5,0x1d4fa8,0x111214,0x5b2a86];
 // per-vehicle handling: top speed (u/s), acceleration, braking, steering lock. Heavier vehicles (SUV/pickup) pick up speed and stop slower; the supercar is the quickest.
 const PHYS={sedan:{top:12,acc:8.5,br:16,lock:.62},suv:{top:11.5,acc:7,br:14,lock:.55},pickup:{top:11,acc:6.5,br:13,lock:.5},gt:{top:16,acc:11.5,br:19,lock:.6},wedge:{top:18,acc:14,br:22,lock:.62},tuk:{top:7.5,acc:5.5,br:9,lock:.8}};
 const KMH=5;   // km/h shown per world unit/second (the world is compact, so speeds are scaled up from real)
@@ -1619,44 +1664,70 @@ function buildTuk(g,accent){
   return{hl:3.1,hw:1.45,wb:4.6,wheels,plateY:1.25,plateZ:-3.08,plateBack:true};
 }
 // يبني أي مركبة (حسب النوع) مع لوحة أرقام وسهم تنبيه برتقالي فوقها ويرجّعها.
-// ---- real 3D car models (glTF), all CC0 from mint.gg "free-3d-models" (see models/CREDITS.md). Draco-compressed, 1024px textures.
-// Body paint is baked into each model's texture, so different colours = different model files. Sedans/SUVs/pickups/coupes have separate
-// wheel meshes (spin + steer); the supercars and the auto-rickshaw are one static mesh (their wheels don't turn).
+// ---- real 3D car models (glTF) downloaded from Sketchfab (see models/CREDITS.md for authors + licences).
+// Every model is scaled UNIFORMLY to its real length (WU = world units per metre), so cars, robot and roads share one scale.
 // لو الملفات ما اتحمّلتش (مثلًا فتحت index.html مباشرة من الملف) بتفضل العربيات المصنوعة بالكود شغّالة.
 const MD='models/cars/';
-const GLBM={
-  sedan:['black-sedan-car','silver-sedan-car','red-sedan-car','navy-blue-sedan-car','gold-hatchback-car','blue-electric-hatchback'],
-  suv:['black-suv','white-crossover-suv','blue-crossover-suv','silver-luxury-suv','yellow-taxi-van'],
-  pickup:['single-cab-pickup-truck','electric-pickup-truck'],
-  gt:['grand-tourer-coupe','luxury-coupe'],
-  wedge:['supercar','widebody-supercar'],
-  tuk:['auto-rickshaw']
-};
-for(const k in GLBM)GLBM[k]=GLBM[k].map(n=>MD+n+'.glb');
-const GSEAT={sedan:{x:.5,z:-.4,hip:1.55,k:.62},suv:{x:.55,z:-.3,hip:1.7,k:.66},pickup:{x:.55,z:.2,hip:1.7,k:.62},gt:{x:.5,z:-.5,hip:1.2,k:.55},wedge:{x:.5,z:-.5,hip:1.1,k:.5},tuk:{x:0,z:.45,hip:1.65,k:.78}};   // where the robot sits in each model
-// real-world lengths: sedan 4.6 m, SUV 4.8 m, pickup 5.2 m, GT 4.6 m, supercar 4.5 m, rickshaw 2.9 m  (world scale ≈ 1.9 units per metre)
-const GLB_LEN={sedan:8.7,suv:9.0,pickup:9.7,gt:8.7,wedge:8.5,tuk:5.6};
-const FACE_FLIP={};      // model url -> true when the model's nose points to -z
+// type = handling class; snd = engine-sound profile; paint = body-paint material (recolourable); len = real length in metres
+const MODELS=[
+  {id:'elantra',name:'Hyundai Elantra N',type:'sedan',snd:'petrol',len:4.675,paint:/Paint_Material1$/},
+  {id:'seal',name:'BYD Seal',type:'sedan',snd:'ev_byd',len:4.80,paint:/^Car_Paint$/},
+  {id:'atto3',name:'BYD Atto 3',type:'suv',snd:'ev_byd',len:4.455,paint:/^CarPaint$/},
+  {id:'u8',name:'BYD Yangwang U8',type:'suv',snd:'ev_big',len:5.319,paint:/Carpaint1$|CarPaint2/},
+  {id:'fortuner',name:'Toyota Fortuner',type:'pickup',snd:'diesel',len:4.795,paint:/^primary/},
+  {id:'ioniq5',name:'Hyundai Ioniq 5 N',type:'gt',snd:'ev_n',len:4.715,paint:/Paint_Material1$/},
+  {id:'taycan',name:'Porsche Taycan Turbo GT',type:'wedge',snd:'ev_taycan',len:4.963,paint:/Paint_Material1$/},
+  {id:'su7',name:'Xiaomi SU7 Max',type:'wedge',snd:'ev_su7',len:4.997,paint:/CarPaint_SU7_Base1$/},
+  {id:'tuk',name:'Tuk-tuk',type:'tuk',snd:'tuk',len:2.75,paint:/^Body_01$/}
+];
+const FILE={elantra:'hyundai-elantra',seal:'byd-seal',atto3:'byd-atto3',u8:'byd-u8',fortuner:'toyota-fortuner',ioniq5:'hyundai-ioniq5',taycan:'porsche-taycan',su7:'xiaomi-su7',tuk:'tuk-tuk'};
 const GLB={};let glbPending=0;
 (function(){
   if(typeof THREE.GLTFLoader==='undefined'||location.protocol==='file:')return;
   const dl=new THREE.DRACOLoader();dl.setDecoderPath('lib/draco/');
   const ld=new THREE.GLTFLoader();ld.setDRACOLoader(dl);
-  new Set(Object.values(GLBM).flat()).forEach(u=>{glbPending++;ld.load(u,gl=>{GLB[u]=gl.scene;glbPending--},undefined,()=>{glbPending--})});
+  MODELS.forEach(M=>{glbPending++;ld.load(MD+FILE[M.id]+'.glb',gl=>{GLB[M.id]=gl.scene;glbPending--},undefined,()=>{glbPending--})});
 })();
-// بنستنى تحميل الموديلات قبل ما نطلّع أول عربية (أقصى انتظار ١٢ ثانية) عشان ما تظهرش العربيات القديمة.
-const glbReady=()=>glbPending<=0||performance.now()>12000;
-// يبني مركبة من موديل glTF: يظبط الحجم والاتجاه ويفصل العجلات (للدوران والتوجيه) ويرجّع نفس بيانات buildCar.
-function buildGLB(g,type,color){
-  const urls=(GLBM[type]||[]).filter(u=>GLB[u]);if(!urls.length)return null;
-  const url=urls[Math.floor(Math.random()*urls.length)],m=GLB[url].clone(true);
-  m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material&&o.material.map)o.material.map.anisotropy=4}});
-  if(FACE_FLIP[url])m.rotation.y=Math.PI;
+// بنستنى تحميل الموديلات قبل ما نطلّع أول عربية (أقصى انتظار ٢٠ ثانية) عشان ما تظهرش العربيات القديمة.
+const glbReady=()=>glbPending<=0||performance.now()>20000;
+const WHEEL_RX=/^(3DWheel_(Front|Rear)_[LR]|Ani_Wheel_(FR|FL|BR|BL)_\d+|wheel(00[1-3])?)$/;
+// لما العجل الأربعة متدمجين في مجسّم واحد: بنقسمه ٤ أجزاء حسب الربع (يمين/شمال × قدام/ورا) عشان كل عجلة تلف لوحدها.
+function splitWheels(root){
+  const src=[];root.traverse(o=>{if(o.isMesh){let p=o;while(p&&p!==root){if(/^(tyre|rim|inner_rim|tire)$/i.test(p.name)){src.push(o);break}p=p.parent}}});
+  if(!src.length)return[];
+  const groups={};
+  src.forEach(m=>{
+    const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);
+    const pos=g.attributes.position,n=pos.count/3,parts={};
+    for(let t=0;t<n;t++){let cx=0,cz=0;for(let k=0;k<3;k++){cx+=pos.getX(t*3+k);cz+=pos.getZ(t*3+k)}const q=(cx>0?'L':'R')+(cz>0?'F':'B');(parts[q]=parts[q]||[]).push(t)}
+    for(const q in parts){
+      const tri=parts[q],ng=new THREE.BufferGeometry();
+      for(const name in g.attributes){const A=g.attributes[name],sz=A.itemSize,arr=new Float32Array(tri.length*3*sz);tri.forEach((t,i)=>{for(let k=0;k<3;k++)for(let c=0;c<sz;c++)arr[(i*3+k)*sz+c]=A.array[(t*3+k)*sz+c]});ng.setAttribute(name,new THREE.BufferAttribute(arr,sz))}
+      (groups[q]=groups[q]||[]).push(new THREE.Mesh(ng,m.material));
+    }
+    m.parent.remove(m);
+  });
+  return Object.keys(groups).map(q=>{const grp=new THREE.Group();grp.name='wheel_'+q;groups[q].forEach(x=>grp.add(x));root.add(grp);return grp});
+}
+// يبني مركبة من موديل glTF: مقياس موحّد للطول الحقيقي، عجل بيلف ويتوجّه، ولون الدهان قابل للتغيير.
+function buildGLB(g,type,color,want){
+  const pool=MODELS.filter(M=>(want?M.id===want:M.type===type)&&GLB[M.id]);if(!pool.length)return null;
+  const M=pool[Math.floor(Math.random()*pool.length)],m=GLB[M.id].clone(true);
+  const paints=[];
+  m.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
+    const mats=[].concat(o.material).map(mt=>{
+      if(M.paint.test(mt.name)){const c=mt.clone();c.color.setHex(color).convertSRGBToLinear();if(c.map&&M.id!=='tuk'){c.map=null}c.metalness=Math.max(c.metalness,.45);c.roughness=Math.min(c.roughness,.32);c.needsUpdate=true;paints.push(c);return c}
+      return mt});
+    o.material=Array.isArray(o.material)?mats:mats[0];});
   m.updateMatrixWorld(true);
-  const wn=[];m.traverse(o=>{if(/^wheel_/.test(o.name)&&o.parent)wn.push(o)});
+  let wn=[];m.traverse(o=>{if(WHEEL_RX.test(o.name)&&o.parent)wn.push(o)});
+  wn=wn.filter(o=>!wn.some(p=>p!==o&&(function(x){while(x){if(x===p)return true;x=x.parent}return false})(o.parent)));   // outermost wheel nodes only
+  if(!wn.length)wn=splitWheels(m);
+  m.updateMatrixWorld(true);
   const wheels=[];
   wn.forEach(o=>{
-    const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+    const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return;
+    const sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
     const wz=c.z,st=new THREE.Group(),par=o.parent;par.worldToLocal(c);st.position.copy(c);par.add(st);
     o.position.sub(c);st.add(o);            // pivot the wheel at its own centre
     const front=wz>0;
@@ -1664,24 +1735,27 @@ function buildGLB(g,type,color){
   });
   m.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(m),size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
-  const s=GLB_LEN[type]/size.z,sx=Math.min(1,3.6/(size.x*s)),hold=new THREE.Group();   // sx: squeeze very wide models so they fit the parking slots
-  m.position.set(-ctr.x*s,-box.min.y*s,-ctr.z*s);m.scale.multiplyScalar(s);m.scale.x*=sx;
+  const L=M.len*WU,s=L/size.z,hold=new THREE.Group();          // one uniform scale: no squashing
+  m.position.set(-ctr.x*s,-box.min.y*s,-ctr.z*s);m.scale.multiplyScalar(s);
   hold.add(m);g.add(hold);
   const fz=wheels.filter(w=>w.front).map(w=>w.z),rz=wheels.filter(w=>!w.front).map(w=>w.z);
   const avg=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);
   wheels.forEach(w=>w.r*=s);
-  return{hl:GLB_LEN[type]/2,hw:size.x*s*sx/2,wb:Math.abs(avg(fz)-avg(rz))*s||GLB_LEN[type]*.6,wheels,plateY:.75,plateZ:GLB_LEN[type]/2,seat:GSEAT[type],body:hold};
+  const H=size.y*s,hw=Math.min(size.x*s/2,.96*WU);               // bounding box includes the mirrors; collision uses the body width (≈1.92 m)
+  const hip=H*.3,k=Math.min(RS,(H-.2-hip)/3.05);                 // robot seat: shrink only as much as needed to keep its head under the roof
+  const seat=M.type==='tuk'?{x:0,z:-.05*L,hip:H*.33,k:Math.min(RS,(H-.15-H*.33)/3.05)}:{x:hw*.38,z:-.04*L,hip,k};
+  return{hl:L/2,hw,wb:Math.abs(avg(fz)-avg(rz))*s||L*.6,wheels,plateY:.75,plateZ:L/2,seat,body:hold,model:M,paints,noPlate:true};
 }
-function makeVehicle(type,color,plate){
+function makeVehicle(type,color,plate,want){
   const g=new THREE.Group(),paint=carPaint(color);
-  const info=buildGLB(g,type,color)||(type==='tuk'?buildTuk(g,paint):buildCar(g,type,paint));
+  const info=buildGLB(g,type,color,want)||(type==='tuk'?buildTuk(g,paint):buildCar(g,type,paint));
   const plateTex=canvasTex(128,36,(c,w,h)=>{c.fillStyle='#f3f3ee';c.fillRect(0,0,w,h);c.fillStyle='#1d4ea8';c.fillRect(0,0,w,7);c.fillStyle='#10131a';c.font='700 22px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(plate,w/2,23)},true);
   const plateMat=new THREE.MeshBasicMaterial({map:plateTex,side:THREE.DoubleSide});
   const pg=new THREE.PlaneGeometry(1.5,.42);
-  const pf=new THREE.Mesh(pg,plateMat);pf.position.set(0,info.plateY,info.plateZ+(info.plateBack?0:.02));if(info.plateBack)pf.rotation.y=Math.PI;g.add(pf);
-  if(!info.plateBack){const pb=new THREE.Mesh(pg,plateMat);pb.position.set(0,info.plateY,-info.plateZ-.02);pb.rotation.y=Math.PI;g.add(pb)}
+  const pf=new THREE.Mesh(pg,plateMat);if(info.noPlate)pf.visible=false;pf.position.set(0,info.plateY,info.plateZ+(info.plateBack?0:.02));if(info.plateBack)pf.rotation.y=Math.PI;g.add(pf);
+  if(!info.plateBack&&!info.noPlate){const pb=new THREE.Mesh(pg,plateMat);pb.position.set(0,info.plateY,-info.plateZ-.02);pb.rotation.y=Math.PI;g.add(pb)}
   const mark=new THREE.Mesh(new THREE.ConeGeometry(.55,1.1,10),markMat);mark.rotation.x=Math.PI;mark.visible=false;g.add(mark);
-  return{group:g,type,body:info.body||null,seat:info.seat,hl:info.hl,hw:info.hw,wb:info.wb,wheels:info.wheels,mark,plateTex,plateMat};
+  return{group:g,type,name:info.model?info.model.name:VEH_NAME[type],snd:info.model?info.model.snd:type,paints:info.paints||[],color,body:info.body||null,seat:info.seat,hl:info.hl,hw:info.hw,wb:info.wb,wheels:info.wheels,mark,plateTex,plateMat};
 }
 
 // يعمل مركبة جديدة (عربية أو توك توك عشوائي) عند أول الطريق ويحطها في الطابور (يرجّع false لو المكان زحمة).
@@ -1703,7 +1777,7 @@ function reserveSlot(c){
   s.state='reserved';s.car=c;c.slot=s;
   const up=s.row===0,pre=s.x-6.5,path=[{x:-8.5,z:Z0}];
   if(pre>-8)path.push({x:pre,z:Z0});
-  path.push({x:s.x,z:up?Z0-3.4:Z0+3.4},{x:s.x,z:s.z,park:true});
+  path.push({x:s.x,z:up?Z0-4.2:Z0+4.2},{x:s.x,z:s.z,park:true});
   c.path=c.path.concat(path);return true;
 }
 // يبني مسار الخروج: رجوع للخلف من الموقف، بوابة الخروج، ثم الطريق (والروبوت بينزل بعد البوابة).
@@ -1711,14 +1785,14 @@ function leavePath(s){return[{x:s.x,z:Z0,rev:true},{x:OUT_STOP,z:Z0,wait:'out'},
 // هل الممر قدام الموقف فاضي عشان السيارة ترجع بضهرها؟
 function aisleClear(c){
   if(GAR.cars.some(o=>o!==c&&o.state==='leaving'&&o.x<OUT_X+3))return false;   // one vehicle leaves at a time
-  return!GAR.cars.some(o=>o!==c&&o.state!=='parked'&&o.state!=='queue'&&o.x>c.slot.x-14&&o.x<c.slot.x+9&&Math.abs(o.z-Z0)<4.5);
+  return!GAR.cars.some(o=>o!==c&&o.state!=='parked'&&o.state!=='queue'&&o.x>IN_STOP-3&&o.x<c.slot.x+9&&Math.abs(o.z-Z0)<AISLE/2+1);   // incl. a car already past the entry booth
 }
 // هل في سيارة أو الروبوت قدام السيارة مباشرة في اتجاه حركتها؟ (عشان تفرمل)
 function carBlocked(c,mx,mz){
   const head=c.hl*2+1.2+c.v*.5,P=robot.position;
   for(const o of GAR.cars){
     if(o===c||(o.state==='parked'&&o.slot))continue;   // cars parked in a slot are never in the way of the planned path
-    const rx=o.x-c.x,rz=o.z-c.z,f=rx*mx+rz*mz;
+    const rx=o.x-c.x,rz=o.z-c.z,f=rx*mx+rz*mz,head=c.hl+o.hl+1.6+c.v*.5;   // gap from both real lengths (a tuk-tuk behind a U8)
     if(f>0&&f<head&&(Math.abs(rx*mz-rz*mx)<c.hw+o.hw-.2||(o.id<c.id&&Math.hypot(rx,rz)<c.hl+o.hl)))return o;
   }
   if(!GAR.driving&&P.y<2){const rx=P.x-c.x,rz=P.z-c.z,f=rx*mx+rz*mz;if(f>0&&f<head-1&&Math.abs(rx*mz-rz*mx)<c.hw+.8)return true}
@@ -1728,7 +1802,7 @@ function carBlocked(c,mx,mz){
 function garLog(t){if(!t)return;const el=document.getElementById('gToast');el.textContent=t;el.classList.add('show');clearTimeout(garLog.h);garLog.h=setTimeout(()=>el.classList.remove('show'),3200)}
 // الروبوت بينزل من السيارة ويظهر في المكان المحدد.
 function exitCar(c,x,z,face){
-  GAR.driving=null;GAR.seatMan=false;robot.scale.setScalar(1);c.valet=false;c.manual=false;robot.visible=true;
+  GAR.driving=null;GAR.seatMan=false;robot.scale.setScalar(RS);c.valet=false;c.manual=false;robot.visible=true;
   robot.position.set(x,0,z);heading=face;grounded=true;vy=0;
 }
 // يركّن السيارة في موقفها بالظبط (للروبوت-الخادم التلقائي)، والروبوت ينزل منها من ناحية الممر.
@@ -1772,6 +1846,7 @@ function enterCar(c){
 function enterManual(c){
   if(c.slot){c.slot.state='free';c.slot.car=null;c.slot=null}
   GAR.driving=c;c.manual=true;c.valet=true;c.claimed=false;c.ready=false;c.state='driven';c.path=[];c.i=0;c.gate=null;c.permit=false;c.why='';c.v=0;
+  {const pd=document.getElementById('paintDot');if(pd)pd.style.background='#'+(c.color||0).toString(16).padStart(6,'0');}
   GAR.valet.car=null;GAR.valet.path=[];GAR.thr=GAR.steer=0;act=null;
   const P=robot.position;GAR.seatEnd={x:P.x,z:P.z,h:heading};GAR.seatMan=true;GAR.seatK=0;GAR.seatDir=1;GAR.seatStarted=false;SFX.door(c.type);
 }
@@ -1925,7 +2000,8 @@ function removeCar(c){
 function selfParkStep(){
   for(const c of GAR.cars){
     if(c.manual||GAR.driving===c||c.state==='gone')continue;
-    if(c.state==='queue'&&!c.valet&&Math.hypot(c.x-IN_STOP,c.z-Z0)<1.5&&c.v<.3){if(c.slot||reserveSlot(c)){c.valet=true;c.why=''}}
+    if(c.state==='queue'&&!c.valet&&Math.hypot(c.x-IN_STOP,c.z-Z0)<1.5&&c.v<.3&&!GAR.cars.some(o=>o.state==='leaving'&&o.i===0)){   // wait while a car is reversing out of its bay
+     if(c.slot||reserveSlot(c)){c.valet=true;c.why=''}}
     else if(c.state==='parked'&&c.ready&&c.slot&&!c.slot.lot&&aisleClear(c)){c.ready=false;c.state='leaving';c.i=0;c.path=leavePath(c.slot);c.valet=true;c.why=''}
   }
 }
@@ -1957,11 +2033,11 @@ function garageUpdate(dt){
   if(GAR.driving&&!GAR.seatMan)robot.visible=false;
   if(GAR.seatMan){grounded=true;vy=0}
   if(GAR.driving&&GAR.seatMan){
-    if(GAR.seatDir>0){GAR.seatK=Math.min(1,GAR.seatK+dt/.6);if(GAR.seatK>=1&&!GAR.seatStarted){GAR.seatStarted=true;SFX.start(GAR.driving.type)}}
+    if(GAR.seatDir>0){GAR.seatK=Math.min(1,GAR.seatK+dt/.6);if(GAR.seatK>=1&&!GAR.seatStarted){GAR.seatStarted=true;SFX.start(GAR.driving.snd||GAR.driving.type)}}
     else{GAR.seatK-=dt/.5;if(GAR.seatK<=0){const c=GAR.driving,e=GAR.seatEnd;exitCar(c,e.x,e.z,e.h)}}
   }
   const DM=GAR.driving&&GAR.driving.manual&&GAR.seatK>=1?GAR.driving:null;
-  if(DM)SFX.engine(DM.type,DM.v/topOf(DM),GAR.thr);else SFX.engineOff();
+  if(DM)SFX.engine(DM.snd||DM.type,DM.v/topOf(DM),GAR.thr);else SFX.engineOff();
   if(typeof Radio!=='undefined')Radio.tick(!!DM);
   const hk=DM?1.5:0;hlLight.intensity+=(hk-hlLight.intensity)*Math.min(1,dt*6);
   if(DM){const sn=Math.sin(DM.h),cs=Math.cos(DM.h);hlLight.position.set(DM.x+sn*(DM.hl-.3),1.4,DM.z+cs*(DM.hl-.3));hlLight.target.position.set(DM.x+sn*(DM.hl+14),0,DM.z+cs*(DM.hl+14))}
@@ -1980,8 +2056,7 @@ function garageSeat(P){
   const sx=c.x+S.x*cs+S.z*sn,sz=c.z-S.x*sn+S.z*cs,sy=S.hip-1.55*S.k,k=ease(clamp(GAR.seatK,0,1));
   P.x=e.x+(sx-e.x)*k;P.z=e.z+(sz-e.z)*k;P.y=sy*k+Math.sin(Math.PI*k)*.9;
   grounded=true;vy=0;vaulting=false;
-  robot.scale.setScalar(1+(S.k-1)*k);heading=e.h+wrapA(c.h-e.h)*k;
-  robot.visible=!(c.body&&c.type!=='tuk'&&k>.8);   // the models' windows are opaque: once seated the robot is hidden instead of poking through the roof
+  robot.scale.setScalar(RS+(S.k-RS)*k);heading=e.h+wrapA(c.h-e.h)*k;
 }
 // وضعية الروبوت وهو قاعد: رجليه مثنية، إيديه على الدريكسيون وبتلف مع التوجيه، ودماغه بتبص جهة اللفّ.
 function garagePose(){
@@ -2027,7 +2102,7 @@ function garagePrompt(){
   else if(d&&d.manual){
     const s=GAR.slots.find(s=>Math.abs(d.x-s.x)<2.4&&Math.abs(d.z-s.z)<4.3&&(Math.abs(wrapA(d.h-(s.row?0:Math.PI)))<.55||Math.abs(wrapA(d.h-(s.row?Math.PI:0)))<.55));
     html='<kbd>Enter</kbd> Get out <small>'+Math.round(Math.abs(d.v)*KMH)+' km/h'+(s&&s.state==='free'?' · aligned in '+s.id+' ✓':'')+'</small>';
-  }else if(!d){const n=nearVehicle();if(n)html='<kbd>Enter</kbd> Drive '+VEH_NAME[n.type]+' <small>'+n.plate+'</small>'}
+  }else if(!d){const n=nearVehicle();if(n)html='<kbd>Enter</kbd> Drive '+(n.name||VEH_NAME[n.type])+' <small>'+n.plate+'</small>'}
   drawDash(d&&d.manual&&GAR.seatK>=1?d:null);
   if(html!==GAR.promptHtml){GAR.promptHtml=html;el.innerHTML=html;el.style.display=html?'flex':'none'}
 }
@@ -2059,7 +2134,7 @@ function drawDash(c){
 function carInfo(c){
   const st={queue:'Waiting at the entry gate',arriving:'Being driven to its slot',parked:c.ready?'Owner is back — waiting for the driver':'Parked',leaving:'Leaving',driven:'Being driven by the robot'}[c.state]||c.state;
   const mins=c.parkedAt?Math.round((GAR.t-c.parkedAt)*SIM_MIN):0;
-  const name=VEH_NAME[c.type];
+  const name=c.name||VEH_NAME[c.type];
   $('#iName').textContent=name+' '+c.plate;$('#iTag').textContent='Garage';
   $('#iDesc').textContent=st+(c.slot?' • slot '+c.slot.id:'')+(c.parkedAt?' • stayed '+Math.floor(mins/60)+'h '+mins%60+'m • fee so far '+carFee(c)+' EGP':'');
 }
@@ -2329,7 +2404,7 @@ function update(dt){
 
   // status
   let st='Idle';
-  if(GAR.seatMan)st=GAR.seatDir<0?'Getting out':GAR.seatK<1?'Getting in':'Driving '+(VEH_NAME[GAR.driving.type]||'');
+  if(GAR.seatMan)st=GAR.seatDir<0?'Getting out':GAR.seatK<1?'Getting in':'Driving '+(GAR.driving.name||VEH_NAME[GAR.driving.type]||'');
   else if(!grounded)st=vaulting?'Vaulting':'Airborne';
   else if(act)st={wave:'Waving',dance:'Dancing',spin:'Spinning'}[act];
   else if(moving){
@@ -2360,7 +2435,7 @@ function drawMini(){
 // يحرّك الكاميرا حوالين الروبوت حسب الدوران والتقريب.
 function updateCamera(dt){
   if(GAR.driving&&GAR.driving.manual&&!drag&&Math.abs(GAR.driving.v)>1)az+=wrapA(GAR.driving.h+Math.PI-az)*Math.min(1,dt*1.6);   // chase camera behind the vehicle
-  const t=robot.position.clone();t.y+=2+(exploded?.3:0);
+  const t=robot.position.clone();t.y+=(GAR.driving?2.2:1.5)+(exploded?.3:0);
   camTarget.lerp(t,Math.min(1,dt*4));
   camera.position.set(
     camTarget.x+Math.sin(az)*Math.cos(el)*dist,
@@ -2457,7 +2532,7 @@ bMute.onclick=()=>{SFX.toggle();muteIcon()};
   vFx.value=get('robo3d.fx',100);vMu.value=get('robo3d.mu',100);
   vFx.oninput=()=>{applyFx(+vFx.value);put('robo3d.fx',vFx.value)};vMu.oninput=()=>{applyMu(+vMu.value);put('robo3d.mu',vMu.value)};
   $('#bSnd').onclick=e=>{panel.classList.toggle('open');e.stopPropagation()};
-  document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target)&&!e.target.closest('#bSnd'))panel.classList.remove('open')});
+  document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target)&&!(e.target.closest&&e.target.closest('#bSnd')))panel.classList.remove('open')});
   window.__applyVol=()=>{applyFx(+vFx.value);applyMu(+vMu.value)};
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.dataset.act&&b.id!=='bMute'&&b.id!=='bExplode')SFX.tick()});
@@ -2519,6 +2594,14 @@ $('#gPrompt').onclick=tryDrive;
 // أزرار السواقة على الشاشة (بتحل محل أزرار الروبوت وقت ما يكون في مركبة).
 $('#bExit').onclick=tryDrive;
 $('#bHorn').addEventListener('pointerdown',()=>{if(GAR.driving)SFX.horn(GAR.driving.type)});
+// يغيّر لون دهان العربية اللي الروبوت سايقها (بيلف على ألوان جاهزة).
+const PAINTS=[0xf5f5f5,0x111214,0x8a9099,0xb3121c,0x1d4fa8,0x2f8f5b,0xf2b705,0xe2601b,0x5b2a86,0x2bb8c9,0xc9b38a];
+function cyclePaint(){
+  const c=GAR.driving;if(!c||!c.paints||!c.paints.length){garLog('This vehicle has no paint layer');return}
+  const i=(PAINTS.indexOf(c.color)+1)%PAINTS.length;c.color=PAINTS[i];
+  c.paints.forEach(m=>m.color.setHex(c.color).convertSRGBToLinear());$('#paintDot').style.background='#'+c.color.toString(16).padStart(6,'0');SFX.tick();
+}
+$('#bPaint').addEventListener('pointerdown',cyclePaint);
 {const br=$('#bBrake'),up=()=>{held.b=false;br.classList.remove('on')};br.addEventListener('pointerdown',e=>{held.b=true;br.classList.add('on');e.preventDefault()});['pointerup','pointerleave','pointercancel'].forEach(t=>br.addEventListener(t,up))}
 // وضع الجراج الأوتوماتيك: العربيات بتدخل وتركن وتطلع لوحدها (للعرض).
 function setSelfPark(on){
@@ -2533,6 +2616,7 @@ addEventListener('keydown',e=>{
   if(e.repeat||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='KeyP'){if(tryDrive())e.preventDefault()}
   else if(e.code==='KeyH'&&GAR.driving)SFX.horn(GAR.driving.type);
+  else if(e.code==='KeyC'&&GAR.driving)cyclePaint();
   else if(e.code==='KeyR'&&GAR.driving&&GAR.driving.manual)Radio.toggle();
   else if((e.code==='BracketRight'||e.code==='Period')&&GAR.driving)Radio.next(1);
   else if((e.code==='BracketLeft'||e.code==='Comma')&&GAR.driving)Radio.next(-1);

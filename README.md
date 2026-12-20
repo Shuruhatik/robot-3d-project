@@ -38,7 +38,11 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 - Skin customizer: colors, outfits, presets, skins saved in `localStorage`
 - Egyptian street-dance (mahraganat) choreography synced to the song's detected beat
 - **Parking garage (final project):** entry / exit barriers, 8 slots, queue of arriving vehicles, drive-it-yourself physics, parking detection, fees, minimap and a live HUD
-- **Real 3D car models** (glTF, CC0 from mint.gg — see `models/CREDITS.md`): 6 sedans/hatchbacks, 5 SUVs, 2 pickups, 2 grand-tourer coupes, 2 supercars and a real auto-rickshaw tuk-tuk. Wheels spin and steer on the sedans, SUVs, pickups and coupes. Each vehicle has its own handling (top speed, acceleration, braking, steering lock), body pitch/roll, and its own engine sound (sedan, SUV, pickup diesel, GT V8, supercar with intake whine, tuk-tuk putt-putt).
+- **Real 3D car models** (glTF from Sketchfab; authors and licences are in `models/CREDITS.md`): Hyundai Elantra N, BYD Seal, BYD Atto 3, BYD Yangwang U8, Toyota Fortuner, Hyundai Ioniq 5 N, Porsche Taycan Turbo GT, Xiaomi SU7 Max and a tuk-tuk.
+  - **Scale:** every car is its real length, on one shared scale with the 1.7 m robot. The garage bays (2.6 × 5.6 m) and the 6 m aisle are sized from the cars.
+  - **Wheels:** they spin and steer.
+  - **Paint:** press **C** or the Paint button while driving to change the colour.
+  - **Sound:** each car has its own. Electric cars use a motor whine and inverter tone that rise with speed (no gear shifts); the Taycan gets a fuller, sci-fi sound. Petrol and diesel cars have a geared engine, and the tuk-tuk putters.
 - **Day / night** lighting (button or key `N`) and a **Volume** panel with separate sliders for sound effects and radio/music (saved in the browser).
 - **A big world**: a glowing tech arena in the middle, a green **meadow** to the east and a **desert** to the west joined by a highway, with a second parking lot (**Garage B**) in the meadow
 - **Quran radio** (no songs): one mixed station plus one station per reciter (Alafasy, Abdulbasit, Minshawi, Husary, Al-Ghamdi, Al-Muaiqly, As-Sudais, Ash-Shuraim, Rifai), bundled offline in `radio/quran/`. Plays by default when you get in; add your own files via `radio/playlist.json`
