@@ -19,6 +19,8 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
   <img src="docs/screenshots/10-vehicles.jpg" alt="Sedan, SUV and hatchback parked next to the robot" width="49%">
   <img src="docs/screenshots/11-vehicles-close.jpg" alt="Three-wheel tuk-tuk" width="49%">
   <img src="docs/screenshots/13-tuk-front.jpg" alt="Egyptian tuk-tuk with a banner over the windshield" width="49%">
+  <img src="docs/screenshots/50-real-cars.jpg" alt="Real 3D car models in the game" width="49%">
+  <img src="docs/screenshots/51-seated-ferrari.jpg" alt="Robot driving the Ferrari 458" width="49%">
   <img src="docs/screenshots/31-plaza-wide.jpg" alt="The square tiled plaza with the parkour course and garage" width="49%">
   <img src="docs/screenshots/32-driving-hud.jpg" alt="Driving HUD with speed and RPM gauges" width="49%">
   <img src="docs/screenshots/33-auto-garage.jpg" alt="Auto garage mode" width="49%">
@@ -36,7 +38,7 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 - Skin customizer: colors, outfits, presets, skins saved in `localStorage`
 - Egyptian street-dance (mahraganat) choreography synced to the song's detected beat
 - **Parking garage (final project):** entry / exit barriers, 8 slots, queue of arriving vehicles, drive-it-yourself physics, parking detection, fees, minimap and a live HUD
-- Realistic-size vehicles: sedan, SUV, pickup, a **three-wheel Egyptian tuk-tuk** and two **supercars** (open-cockpit wedge + GT coupe); the robot sits inside, visible in the tuk-tuk and the open supercar
+- **Real 3D car models** (glTF): sedan / taxi, SUV and pickup from the CC0 *Kenney Car Kit*, and a real **Ferrari 458 Italia** supercar (CC-BY, see `models/CREDITS.md`). The Egyptian tuk-tuk is hand-built (no free model found). Wheels spin and steer, the robot sits inside the open Ferrari. Falls back to simple built-in cars if the models cannot load (e.g. opened from `file://`)
 - **A big world**: a glowing tech arena in the middle, a green **meadow** to the east and a **desert** to the west joined by a highway, with a second parking lot (**Garage B**) in the meadow
 - **Quran radio** (no songs): one mixed station plus one station per reciter (Alafasy, Abdulbasit, Minshawi, Husary, Al-Ghamdi, Al-Muaiqly, As-Sudais, Ash-Shuraim, Rifai), bundled offline in `radio/quran/`. Plays by default when you get in; add your own files via `radio/playlist.json`
 - Each vehicle has its own engine (gears and revs), horn, door, start and crash sound — the tuk-tuk putters, the pickup clatters like a diesel

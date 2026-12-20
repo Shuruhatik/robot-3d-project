@@ -329,7 +329,7 @@ h3{font-weight:600}
       <h3>How the simulation works</h3>
       <table>
         <tr><th>Part</th><th>Implementation</th></tr>
-        <tr><td>Vehicles</td><td>Sedan, SUV, pickup, two <b>supercars</b> (open-cockpit wedge and GT coupe) and a <b>three-wheel Egyptian tuk-tuk</b> (black body, enclosed cab, wide windshield, coloured stripe) — real side profiles extruded with bevels, glass, lights, plates and spinning wheels</td></tr>
+        <tr><td>Vehicles</td><td>real downloaded 3D models — sedan/taxi, SUV, pickup (Kenney Car Kit, CC0) and a <b>Ferrari 458 Italia</b> supercar (CC-BY) — plus the hand-built <b>three-wheel Egyptian tuk-tuk</b>. If the model files cannot load (for example when opening index.html straight from disk) the game falls back to simple built-in cars (black body, enclosed cab, wide windshield, coloured stripe) — real side profiles extruded with bevels, glass, lights, plates and spinning wheels</td></tr>
         <tr><td>Scale</td><td>Sized against the robot: a car is about 9 units long, the robot is about 4 units tall</td></tr>
         <tr><td>Driving</td><td>A simple car model: speed, steering angle and wheelbase (a "bicycle model"); collisions use rotated rectangles (SAT)</td></tr>
         <tr><td>World</td><td>The tiled square plaza (with the parking garage and the parkour course) is the centre of a large map: a highway leads east to a green meadow with <b>Garage B</b> (8 more slots, self-service) and west to a desert. Vehicles collide with trees, rocks, curbs and gates.</td></tr>
@@ -467,6 +467,8 @@ localStorage['robo3d.skin']  = JSON.stringify(skin)                 // last used
 <footer><svg class="ic" style="font-size:18px"><use href="#i-bot"/></svg>3D Robot Project • Built with Three.js • Drag, click and try every move</footer>
 
 <script src="three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/DRACOLoader.js"></script>
 <script>
 /* =========================================================
    Part data (for the explanations)
@@ -1561,16 +1563,58 @@ function buildTuk(g,accent){
   return{hl:3.1,hw:1.45,wb:4.6,wheels,plateY:1.25,plateZ:-3.08,plateBack:true};
 }
 // يبني أي مركبة (حسب النوع) مع لوحة أرقام وسهم تنبيه برتقالي فوقها ويرجّعها.
+// ---- real 3D car models (glTF): Kenney Car Kit (CC0) for everyday cars + Ferrari 458 Italia (CC-BY, vicent091036) for the supercar.
+// لو الملفات ما اتحمّلتش (مثلًا فتحت index.html مباشرة من الملف) بتفضل العربيات المصنوعة بالكود شغّالة.
+const GLBM={sedan:['models/kenney/sedan.glb','models/kenney/taxi.glb'],suv:['models/kenney/suv.glb','models/kenney/suv-luxury.glb'],pickup:['models/kenney/truck.glb'],gt:['models/ferrari.glb'],wedge:['models/ferrari.glb']};
+const GSEAT={sedan:{x:.5,z:-.4,hip:1.55,k:.5},suv:{x:.5,z:-.3,hip:1.7,k:.55},pickup:{x:.5,z:.7,hip:1.7,k:.52},gt:{x:-.8,z:-.9,hip:1.1,k:.5},wedge:{x:-.8,z:-.9,hip:1.1,k:.5}};   // where the robot sits in each real model
+const GLB_LEN={sedan:8.6,suv:8.8,pickup:9.2,gt:8.8,wedge:9.4};
+const GLB={};
+(function(){
+  if(typeof THREE.GLTFLoader==='undefined'||location.protocol==='file:')return;
+  const dl=new THREE.DRACOLoader();dl.setDecoderPath('lib/draco/');
+  const ld=new THREE.GLTFLoader();ld.setDRACOLoader(dl);
+  new Set(Object.values(GLBM).flat()).forEach(u=>ld.load(u,gl=>{GLB[u]=gl.scene},undefined,()=>{}));
+})();
+// يبني مركبة من موديل glTF: يظبط الحجم والاتجاه ويفصل العجلات (للدوران والتوجيه) ويرجّع نفس بيانات buildCar.
+function buildGLB(g,type,color){
+  const urls=(GLBM[type]||[]).filter(u=>GLB[u]);if(!urls.length)return null;
+  const m=GLB[urls[Math.floor(Math.random()*urls.length)]].clone(true);
+  m.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
+    if(o.material&&o.material.name==='Body_Color'){o.material=o.material.clone();o.material.color.setHex(color);o.material.roughness=.35;o.material.metalness=.5}
+    if(o.material&&/glass/i.test(o.material.name)){o.material=o.material.clone();o.material.transparent=true;o.material.depthWrite=false}});
+  const flip=type==='wedge';                    // the Ferrari faces -z, our vehicles face +z
+  if(flip)m.rotation.y=Math.PI;
+  m.updateMatrixWorld(true);
+  const wn=[];m.traverse(o=>{if(/^wheel[-_](front|back|fl|fr|rl|rr|bl|br)/i.test(o.name)&&o.parent&&!/^wheel[-_]back$/.test(o.name))wn.push(o)});
+  const wheels=[];
+  wn.forEach(o=>{
+    const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
+    const wz=c.z,st=new THREE.Group(),par=o.parent;par.worldToLocal(c);st.position.copy(c);par.add(st);
+    o.position.sub(c);st.add(o);            // pivot the wheel at its own centre
+    const front=/front|_f[lr]$/i.test(o.name)||/_f[lr]/i.test(o.name);
+    wheels.push({roll:o,st:front?st:null,r:Math.max(sz.y,sz.z)/2,z:wz,front});
+  });
+  m.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(m),size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
+  const s=GLB_LEN[type]/size.z,sx=Math.min(1,3.9/(size.x*s)),hold=new THREE.Group();   // sx: squeeze very wide models so they fit the parking slots
+  m.position.set(-ctr.x*s,-box.min.y*s,-ctr.z*s);m.scale.multiplyScalar(s);m.scale.x*=sx;
+  // (rotation about y was applied before measuring; the offset above is in world units after scaling)
+  hold.add(m);g.add(hold);
+  const fz=wheels.filter(w=>w.front).map(w=>w.z),rz=wheels.filter(w=>!w.front).map(w=>w.z);
+  const avg=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);
+  wheels.forEach(w=>w.r*=s);
+  return{hl:GLB_LEN[type]/2,hw:size.x*s*sx/2,wb:Math.abs(avg(fz)-avg(rz))*s||GLB_LEN[type]*.6,wheels,plateY:.75,plateZ:GLB_LEN[type]/2,seat:GSEAT[type]};
+}
 function makeVehicle(type,color,plate){
   const g=new THREE.Group(),paint=carPaint(color);
-  const info=type==='tuk'?buildTuk(g,paint):buildCar(g,type,paint);
+  const info=type==='tuk'?buildTuk(g,paint):(buildGLB(g,type,color)||buildCar(g,type,paint));
   const plateTex=canvasTex(128,36,(c,w,h)=>{c.fillStyle='#f3f3ee';c.fillRect(0,0,w,h);c.fillStyle='#1d4ea8';c.fillRect(0,0,w,7);c.fillStyle='#10131a';c.font='700 22px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(plate,w/2,23)},true);
   const plateMat=new THREE.MeshBasicMaterial({map:plateTex,side:THREE.DoubleSide});
   const pg=new THREE.PlaneGeometry(1.5,.42);
   const pf=new THREE.Mesh(pg,plateMat);pf.position.set(0,info.plateY,info.plateZ+(info.plateBack?0:.02));if(info.plateBack)pf.rotation.y=Math.PI;g.add(pf);
   if(!info.plateBack){const pb=new THREE.Mesh(pg,plateMat);pb.position.set(0,info.plateY,-info.plateZ-.02);pb.rotation.y=Math.PI;g.add(pb)}
   const mark=new THREE.Mesh(new THREE.ConeGeometry(.55,1.1,10),markMat);mark.rotation.x=Math.PI;mark.visible=false;g.add(mark);
-  return{group:g,type,hl:info.hl,hw:info.hw,wb:info.wb,wheels:info.wheels,mark,plateTex,plateMat};
+  return{group:g,type,seat:info.seat,hl:info.hl,hw:info.hw,wb:info.wb,wheels:info.wheels,mark,plateTex,plateMat};
 }
 
 // يعمل مركبة جديدة (عربية أو توك توك عشوائي) عند أول الطريق ويحطها في الطابور (يرجّع false لو المكان زحمة).
@@ -1857,7 +1901,7 @@ function garageUpdate(dt){
 // لو الروبوت سايق مركبة، مكانه يبقى مكانها (والكاميرا تتبعها).
 function garageSeat(P){
   const c=GAR.driving;if(!c||!GAR.seatMan)return;
-  const S=SEAT[c.type],sn=Math.sin(c.h),cs=Math.cos(c.h),e=GAR.seatEnd;
+  const S=c.seat||SEAT[c.type],sn=Math.sin(c.h),cs=Math.cos(c.h),e=GAR.seatEnd;
   const sx=c.x+S.x*cs+S.z*sn,sz=c.z-S.x*sn+S.z*cs,sy=S.hip-1.55*S.k,k=ease(clamp(GAR.seatK,0,1));
   P.x=e.x+(sx-e.x)*k;P.z=e.z+(sz-e.z)*k;P.y=sy*k+Math.sin(Math.PI*k)*.9;
   grounded=true;vy=0;vaulting=false;
@@ -1893,7 +1937,7 @@ function garageMini(c,k){
   });
   GAR.cars.forEach(o=>{mctx.fillStyle=o===GAR.driving?'#ff9a1f':'#00e5ff';mctx.save();mctx.translate(c+(o.x-MOX)*k,c+(o.z-MOZ)*k);mctx.rotate(-o.h);mctx.fillRect(-o.hw*k,-o.hl*k,o.hw*2*k,o.hl*2*k);mctx.restore()});
 }
-const VEH_NAME={sedan:'Sedan',hatch:'Hatchback',suv:'SUV',pickup:'Pickup',tuk:'Tuk-tuk',wedge:'Supercar',gt:'GT Coupe'};
+const VEH_NAME={sedan:'Sedan',hatch:'Hatchback',suv:'SUV',pickup:'Pickup',tuk:'Tuk-tuk',wedge:'Supercar',gt:'Supercar'};
 // أقرب مركبة للروبوت (في حدود 4.5 وحدة من جسمها) وفاضية، أو null.
 function nearVehicle(){
   const P=robot.position;let best=null,bd=1e9;
