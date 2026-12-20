@@ -1689,7 +1689,8 @@ const GLB={};let glbPending=0;
   MODELS.forEach(M=>{glbPending++;ld.load(MD+FILE[M.id]+'.glb',gl=>{GLB[M.id]=gl.scene;glbPending--},undefined,()=>{glbPending--})});
 })();
 // بنستنى تحميل الموديلات قبل ما نطلّع أول عربية (أقصى انتظار ٢٠ ثانية) عشان ما تظهرش العربيات القديمة.
-const glbReady=()=>glbPending<=0||performance.now()>20000;
+// spawning waits for the real models (no more fallback to the old built-in cars while the files are still downloading)
+const glbReady=()=>glbPending<=0||(Object.keys(GLB).length>0&&performance.now()>60000);
 const WHEEL_RX=/^(3DWheel_(Front|Rear)_[LR]|Ani_Wheel_(FR|FL|BR|BL)_\d+|wheel(00[1-3])?)$/;
 // لما العجل الأربعة متدمجين في مجسّم واحد: بنقسمه ٤ أجزاء حسب الربع (يمين/شمال × قدام/ورا) عشان كل عجلة تلف لوحدها.
 function splitWheels(root){
@@ -1711,7 +1712,9 @@ function splitWheels(root){
 }
 // يبني مركبة من موديل glTF: مقياس موحّد للطول الحقيقي، عجل بيلف ويتوجّه، ولون الدهان قابل للتغيير.
 function buildGLB(g,type,color,want){
-  const pool=MODELS.filter(M=>(want?M.id===want:M.type===type)&&GLB[M.id]);if(!pool.length)return null;
+  let pool=MODELS.filter(M=>(want?M.id===want:M.type===type)&&GLB[M.id]);
+  if(!pool.length)pool=MODELS.filter(M=>GLB[M.id]);   // that type's file failed: use any real model instead
+  if(!pool.length)return null;                        // nothing loaded at all (e.g. opened from disk): built-in fallback
   const M=pool[Math.floor(Math.random()*pool.length)],m=GLB[M.id].clone(true);
   const paints=[];
   m.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
