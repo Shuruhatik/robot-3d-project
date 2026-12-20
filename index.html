@@ -701,7 +701,7 @@ function buildEnv(){
 const hemi=new THREE.HemisphereLight(0x9bb8ff,0x0a1030,.38);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff4e6,1.15);
 sun.position.set(6,12,8);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.radius=3;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0009;sun.shadow.normalBias=.08;sun.shadow.radius=3;
 Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:180});
 scene.add(sun);scene.add(sun.target);
 const rim=new THREE.PointLight(0xff4fa3,.35,30);rim.position.set(-7,7,-7);scene.add(rim);
@@ -726,7 +726,7 @@ const STREET_X=[-290,-175,-60,60,175,290];                 // north-south street
 const AVE_Z=[-236.75,-106.75,23.25,153.25,283.25];          // east-west avenues (23.25 is the garage boulevard)
 const CITY={x0:-330,x1:352,z0:-300,z1:330};                 // playable area (the east edge is the beach)
 const GAR_X=12.2;                                          // the boulevard runs through the covered garage between x = ±GAR_X
-const PLAZA={x0:-49,x1:49,z0:-95.75,z1:12.25,cx:0,cz:-44};  // the city square in front of the garage
+const PLAZA={x0:-49,x1:49,z0:-95.75,z1:2.2,cx:0,cz:-44};  // the city square in front of the garage
 const ARENA=30;          // radius the Auto-demo autopilot keeps to, around the plaza centre
 const inCity=(x,z,m)=>x>CITY.x0+m&&x<CITY.x1-m&&z>CITY.z0+m&&z<CITY.z1-m;
 const OBS=[],OBS_CELL=24,OBS_GRID=new Map();
@@ -803,13 +803,13 @@ const CM={
   roof:new THREE.MeshStandardMaterial({envMapIntensity:.35,vertexColors:true,roughness:.95}),
   glass:new THREE.MeshStandardMaterial({map:wrapT(canvasTex(64,64,(g)=>{const gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'#cfe6f5');gr.addColorStop(1,'#6f8ea6');g.fillStyle=gr;g.fillRect(0,0,64,64);g.fillStyle='#3d4a55';g.fillRect(0,60,64,4);g.fillRect(62,0,2,64)},true)),vertexColors:true,roughness:.12,metalness:.7,envMapIntensity:1.3,emissive:0xffffff,emissiveMap:null,emissiveIntensity:0}),
   far:new THREE.MeshLambertMaterial({vertexColors:true}),
-  water:new THREE.MeshStandardMaterial({color:0x1d78a8,roughness:.12,metalness:.35,envMapIntensity:1.2}),
+  water:new THREE.MeshStandardMaterial({color:0x1d78a8,roughness:.28,metalness:.05,envMapIntensity:.45}),   // mostly its own colour: a mirror-like sea just shows the sky
   concrete:new THREE.MeshStandardMaterial({envMapIntensity:.35,color:0xb9b4ad,roughness:.85}),
 };
 TX.asphalt.repeat.set(1/10,1/10);TX.walk.repeat.set(1,1);
 // ground: grass everywhere (blocks, roads and the plaza are laid on top)
-{const g=new THREE.PlaneGeometry(6000,6000);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1000,uv.getY(i)*1000);
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:TX.grass,roughness:1}));TX.grass.repeat.set(1,1);m.position.y=-.03;m.receiveShadow=true;scene.add(m)}
+{const GW=3000+301,g=new THREE.PlaneGeometry(GW,6000);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*GW/6,uv.getY(i)*1000);   // grass stops where the beach starts (nothing under the sand and the sea to z-fight with)
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:TX.grass,roughness:1}));TX.grass.repeat.set(1,1);m.position.set((301-3000)/2,-.03,0);m.receiveShadow=true;scene.add(m)}
 const floor=null;
 // ---- roads: segments between intersections, intersections, crosswalks ----
 {
@@ -836,6 +836,8 @@ const BLD=Merger(),ROOF=Merger(),WALK=Merger();ROOF.col=[.55,.55,.56];
 const PALETTE=[[.93,.62,.68],[.95,.74,.58],[.62,.82,.74],[.88,.86,.8],[.82,.7,.52],[.55,.75,.82],[.9,.5,.45],[.7,.7,.76],[.86,.6,.78],[.52,.56,.64],[.75,.62,.5],[.96,.9,.78]];
 const GLASS=Merger(),GLASS_ROOF=Merger();
 const garageZone={x0:-17,x1:17,z0:0,z1:47};
+const GARAGE_LOT={x0:-13.6,x1:13.6,z0:3.8,z1:42.7};   // the covered garage's footprint: concrete at street level, no sidewalk slab
+{const m=new THREE.Mesh(new THREE.PlaneGeometry(GARAGE_LOT.x1-GARAGE_LOT.x0,GARAGE_LOT.z1-GARAGE_LOT.z0),new THREE.MeshStandardMaterial({color:0x6e6a70,roughness:.92,envMapIntensity:.3}));m.rotation.x=-Math.PI/2;m.position.set(0,.02,(GARAGE_LOT.z0+GARAGE_LOT.z1)/2);m.receiveShadow=true;scene.add(m)}
 const hitsRect=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.z0<b.z1&&a.z1>b.z0;
 const LIN=c=>c.map(v=>Math.pow(v,2.2));   // palette is written in sRGB; vertex colours are linear
 function building(x0,x1,z0,z1,hgt,col){
@@ -866,8 +868,12 @@ function lots(r,d){
     // sidewalk slab (a raised ring 0.15 m, with the inner area paved too)
     const inner={x0:B.x0+SW,x1:B.x1-SW,z0:B.z0+SW,z1:B.z1-SW},CH=.16,top={quad:WALK.quad,col:[1,1,1]};
     const park=(i===4&&j===2)||(i===2&&j===4)||(i===1&&j===1);
-    if(park){[[B.x0,B.x1,B.z0,inner.z0],[B.x0,B.x1,inner.z1,B.z1],[B.x0,inner.x0,inner.z0,inner.z1],[inner.x1,B.x1,inner.z0,inner.z1]].forEach(([a,b,c,d])=>{WALK.box(a,b,0,CH,c,d,[1,1,1],8,8,top);obsAdd({x0:a,x1:b,z0:c,z1:d,h:CH})})}
-    else{WALK.box(B.x0,B.x1,0,CH,B.z0,B.z1,[1,1,1],8,8,top);obsAdd({x0:B.x0,x1:B.x1,z0:B.z0,z1:B.z1,h:CH})}
+    // a slab piece, with the garage's footprint cut out of it (the garage floor is at street level)
+    const slab=(a,b,c,d)=>{const G=GARAGE_LOT;
+      const parts=(b<=G.x0||a>=G.x1||d<=G.z0||c>=G.z1)?[[a,b,c,d]]:[[a,b,c,G.z0],[a,b,G.z1,d],[a,G.x0,Math.max(c,G.z0),Math.min(d,G.z1)],[G.x1,b,Math.max(c,G.z0),Math.min(d,G.z1)]];
+      parts.forEach(([a,b,c,d])=>{if(b-a<.05||d-c<.05)return;WALK.box(a,b,0,CH,c,d,[1,1,1],8,8,top);obsAdd({x0:a,x1:b,z0:c,z1:d,h:CH})})};
+    if(park)[[B.x0,B.x1,B.z0,inner.z0],[B.x0,B.x1,inner.z1,B.z1],[B.x0,inner.x0,inner.z0,inner.z1],[inner.x1,B.x1,inner.z0,inner.z1]].forEach(([a,b,c,d])=>slab(a,b,c,d));
+    else slab(B.x0,B.x1,B.z0,B.z1);
     MAPD.blocks.push(B);
     if(B.x0<0&&B.x1>0&&B.z1<20&&B.z0>-110)continue;                          // the city square (built below)
     if(park){MAPD.parks.push(inner);continue}
@@ -880,7 +886,7 @@ BLD.mesh(CM.wall,true);ROOF.mesh(CM.roof,false);GLASS.mesh(CM.glass,true);GLASS_
   if(k===0){const pond=new THREE.Mesh(new THREE.CircleGeometry(16,40),CM.water);pond.rotation.x=-Math.PI/2;pond.position.set(cx+22,.06,cz-20);scene.add(pond);obsAdd({x0:cx+9,x1:cx+35,z0:cz-33,z1:cz-7,h:1});p.pond={x:cx+22,z:cz-20,r:16}}});P.mesh(CM.paving)}
 // ---- the beach and the ocean on the east edge ----
 {const s=new THREE.Mesh(new THREE.PlaneGeometry(MAPD.beach.x1-MAPD.beach.x0,MAPD.beach.z1-MAPD.beach.z0),CM.sand);TX.sand.repeat.set(8,40);s.rotation.x=-Math.PI/2;s.position.set((MAPD.beach.x0+MAPD.beach.x1)/2,.01,(MAPD.beach.z0+MAPD.beach.z1)/2);s.receiveShadow=true;scene.add(s);
- const w=new THREE.Mesh(new THREE.PlaneGeometry(4000,6000),CM.water);w.rotation.x=-Math.PI/2;w.position.set(372+2000,-.05,0);scene.add(w);}
+ const w=new THREE.Mesh(new THREE.PlaneGeometry(4000,6000),CM.water);w.rotation.x=-Math.PI/2;w.position.set(372+2000,.012,0);scene.add(w);}
 // ---- far skyline (no collisions, no shadows) so the horizon is a city, not an edge ----
 {const F=Merger();for(let i=0;i<260;i++){const a=wr()*6.283,r=480+wr()*520,x=Math.cos(a)*r,z=Math.sin(a)*r;if(x>330)continue;const s=10+wr()*22,hgt=20+wr()*wr()*240,c=Math.pow(.55+wr()*.3,2.2);F.box(x-s,x+s,0,hgt,z-s,z+s,[c*.95,c*.92,c],1,1,{quad:F.quad,col:[c*.6,c*.6,c*.62]})}F.mesh(CM.far,false)}
 
@@ -1613,7 +1619,8 @@ const clockStr=()=>{const m=Math.floor(GAR.clock)%1440;return String(Math.floor(
 
 // يرسم أرضية الجراج: أسفلت + خطوط المواقف + أرقامها + خط المنتصف.
 const makeGarageTex=(L1,L2)=>canvasTex(848,Math.round((GZ1-GZ0)*40),(g,w,h)=>{
-  g.fillStyle='#161d30';g.fillRect(0,0,w,h);
+  g.fillStyle='#45434a';g.fillRect(0,0,w,h);                                         // concrete
+  for(let i=0;i<9000;i++){const v=60+Math.random()*30|0;g.fillStyle=`rgba(${v},${v-2},${v+4},.35)`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}
   const px=40,X=x=>(x-GX0)*px,Z=z=>(z-GZ0)*px;
   g.strokeStyle='rgba(235,240,255,.75)';g.lineWidth=4;g.fillStyle='rgba(235,240,255,.5)';
   g.font='600 38px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';

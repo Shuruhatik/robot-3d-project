@@ -9,25 +9,20 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 **Final project:** the same robot now runs a **parking garage simulation** — you walk the robot to a car or a three-wheel tuk-tuk, get in, drive it through the entry gate, park it, and later drive it out through the exit gate, where the fee is charged. No build step — open `index.html`.
 
 <p align="center">
-  <img src="docs/screenshots/01-hero.jpg" alt="The robot in the arena" width="49%">
-  <img src="docs/screenshots/04-dance-taqib.jpg" alt="Egyptian street-dance move (taqib)" width="49%">
-  <img src="docs/screenshots/03-parkour-course.jpg" alt="Parkour course" width="49%">
-  <img src="docs/screenshots/06-customize.jpg" alt="Skin customizer" width="49%">
-  <img src="docs/screenshots/07-explode.jpg" alt="Exploded parts view" width="49%">
-  <img src="docs/screenshots/05-dance-kick.jpg" alt="Dance finale pose" width="49%">
-  <img src="docs/screenshots/08-garage.jpg" alt="Driving a tuk-tuk into the garage" width="49%">
-  <img src="docs/screenshots/10-vehicles.jpg" alt="Sedan, SUV and hatchback parked next to the robot" width="49%">
-  <img src="docs/screenshots/11-vehicles-close.jpg" alt="Three-wheel tuk-tuk" width="49%">
-  <img src="docs/screenshots/13-tuk-front.jpg" alt="Egyptian tuk-tuk with a banner over the windshield" width="49%">
-  <img src="docs/screenshots/50-real-cars.jpg" alt="Real 3D car models in the game" width="49%">
-  <img src="docs/screenshots/51-seated-ferrari.jpg" alt="Robot driving a supercar" width="49%">
-  <img src="docs/screenshots/31-plaza-wide.jpg" alt="The square tiled plaza with the parkour course and garage" width="49%">
-  <img src="docs/screenshots/32-driving-hud.jpg" alt="Driving HUD with speed and RPM gauges" width="49%">
-  <img src="docs/screenshots/33-auto-garage.jpg" alt="Auto garage mode" width="49%">
-  <img src="docs/screenshots/20-meadow.jpg" alt="Green meadow with trees, the highway and Garage B" width="49%">
-  <img src="docs/screenshots/22-desert.jpg" alt="Desert with palms and cacti" width="49%">
-  <img src="docs/screenshots/25-seated-super.jpg" alt="Robot seated in the open-cockpit supercar" width="49%">
-  <img src="docs/screenshots/14-seated-tuk.jpg" alt="The robot seated inside the tuk-tuk, legs and hands visible" width="49%">
+  <img src="docs/screenshots/city-01-hero.jpg" alt="The robot in Robo Square, the city square with its fountain" width="49%">
+  <img src="docs/screenshots/city-02-city-aerial.jpg" alt="The seaside city from above: road grid, towers, palm trees and Robo Square" width="49%">
+  <img src="docs/screenshots/city-03-street.jpg" alt="Walking down a palm-lined street" width="49%">
+  <img src="docs/screenshots/city-04-dance.jpg" alt="Egyptian street-dance moves in the square" width="49%">
+  <img src="docs/screenshots/city-05-explode.jpg" alt="Exploded parts view" width="49%">
+  <img src="docs/screenshots/city-06-customize.jpg" alt="Skin customizer" width="49%">
+  <img src="docs/screenshots/city-07-garage.jpg" alt="The covered parking garage, roof faded while the robot is inside" width="49%">
+  <img src="docs/screenshots/city-08-lineup.jpg" alt="All nine real car models lined up in the square" width="49%">
+  <img src="docs/screenshots/city-09-driving.jpg" alt="Driving the Taycan with the speed and RPM gauges" width="49%">
+  <img src="docs/screenshots/city-10-tuk.jpg" alt="Driving the tuk-tuk through a crossing" width="49%">
+  <img src="docs/screenshots/city-11-beach.jpg" alt="Coral Beach and the ocean" width="49%">
+  <img src="docs/screenshots/city-12-night.jpg" alt="The city at night: lit windows and street lamps" width="49%">
+  <img src="docs/screenshots/city-14-map.jpg" alt="Full city map in the pause menu (click to set a waypoint)" width="49%">
+  <img src="docs/screenshots/city-15-menu.jpg" alt="Main menu" width="49%">
 </p>
 
 ## Features
