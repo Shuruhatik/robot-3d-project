@@ -38,6 +38,11 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 - Skin customizer: colors, outfits, presets, skins saved in `localStorage`
 - Egyptian street-dance (mahraganat) choreography synced to the song's detected beat
 - **Parking garage (final project):** entry / exit barriers, 8 slots, queue of arriving vehicles, drive-it-yourself physics, parking detection, fees, minimap and a live HUD
+- **Loading screen and menu**:
+  - **Loading screen:** cinematic, with slow-moving key art rendered from the game itself, tips, and a real download progress bar for the car models.
+  - **Main menu:** Free Roam, Garage Shift and Night Drive.
+  - **Pause menu:** press **Esc**. It has Settings, Controls and Credits tabs; use **Q**/**E** to switch tabs.
+  - The loading screen can be turned off in Settings.
 - **Real 3D car models** (glTF from Sketchfab; authors and licences are in `models/CREDITS.md`): Hyundai Elantra N, BYD Seal, BYD Atto 3, BYD Yangwang U8, Toyota Fortuner, Hyundai Ioniq 5 N, Porsche Taycan Turbo GT, Xiaomi SU7 Max and a tuk-tuk.
   - **Scale:** every car is its real length, on one shared scale with the 1.7 m robot. The garage bays (2.6 × 5.6 m) and the 6 m aisle are sized from the cars.
   - **Wheels:** they spin and steer.

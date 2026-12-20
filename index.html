@@ -68,6 +68,68 @@ nav ul a{color:var(--mute);transition:.2s}nav ul a:hover{color:var(--cyan)}
 @media(max-height:760px),(max-width:800px){#dash{right:12px;top:130px}}
 #mm{position:absolute;right:28px;top:78px;width:132px;height:132px;pointer-events:none}
 @media(max-height:760px),(max-width:800px){#mm{display:none}}
+/* ===== boot loading screen + main/pause menu (cinematic open-world style, own art and logo) ===== */
+#boot{position:fixed;inset:0;z-index:100;background:#07060c;overflow:hidden;color:#fff;transition:opacity .8s;cursor:default}
+#boot.out{opacity:0;pointer-events:none}
+#boot .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.02);transition:opacity 1.4s ease}
+#boot .art img.on{opacity:1;animation:kb 9s linear forwards}
+#boot .art img:nth-child(even).on{animation-name:kb2}
+@keyframes kb{from{transform:scale(1.04) translate(-1%,0)}to{transform:scale(1.16) translate(1.5%,-1%)}}
+@keyframes kb2{from{transform:scale(1.16) translate(1.5%,1%)}to{transform:scale(1.04) translate(-1%,0)}}
+#boot .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,4,16,.86) 0%,rgba(7,4,16,.35) 42%,rgba(7,4,16,0) 70%),linear-gradient(0deg,rgba(7,4,16,.9) 0%,rgba(7,4,16,0) 30%)}
+.bLogo{position:absolute;left:6vw;top:50%;transform:translateY(-58%);line-height:.82;user-select:none}
+.bLogo .b1{display:block;font-size:clamp(64px,11vw,170px);font-weight:800;font-style:italic;letter-spacing:-.04em;color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.5)}
+.bLogo .b2{display:inline-block;margin-top:.12em;font-size:clamp(54px,9vw,140px);font-weight:800;font-style:italic;letter-spacing:-.03em;padding:0 .16em .04em;background:linear-gradient(100deg,#ff2f8e 0%,#ff6a3d 55%,#ffc14d 100%);color:#140814;border-radius:.08em;box-shadow:0 10px 50px rgba(255,60,120,.35)}
+.bLogo small{display:block;margin-top:22px;font-size:clamp(11px,1.1vw,15px);font-weight:600;letter-spacing:.42em;color:rgba(255,255,255,.75)}
+.bTip{position:absolute;left:6vw;bottom:54px;max-width:min(620px,60vw);font-size:15px;color:rgba(255,255,255,.88);text-shadow:0 2px 10px rgba(0,0,0,.6);transition:opacity .5s}
+.bTip b{display:inline-block;margin-right:10px;padding:1px 8px;border-radius:4px;background:#ff3d8b;color:#fff;font-size:12px;letter-spacing:.12em}
+.bLoad{position:absolute;right:42px;bottom:44px;display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.bLoad .spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:#fff;border-right-color:#ff8a3d;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bBar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.08)}
+.bBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff2f8e,#ff8a3d,#ffc14d);transition:width .3s}
+.bPress{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);font-size:16px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;opacity:0;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+#boot.ready .bPress{opacity:1;animation:blink 1.6s ease-in-out infinite}
+#boot.ready{cursor:pointer}
+#boot.ready .bLoad .spin{display:none}
+@keyframes blink{50%{opacity:.35}}
+#menu{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;color:#fff;background:linear-gradient(180deg,rgba(8,6,18,.92),rgba(8,6,18,.72) 40%,rgba(8,6,18,.9));backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px) saturate(1.1);opacity:0;pointer-events:none;transition:opacity .35s}
+#menu.open{opacity:1;pointer-events:auto}
+.mTop{display:flex;align-items:flex-end;gap:36px;padding:34px 6vw 0}
+.mLogo{font-size:34px;font-weight:800;font-style:italic;letter-spacing:-.03em;line-height:1}
+.mLogo b{margin-left:6px;padding:0 .18em;border-radius:4px;background:linear-gradient(100deg,#ff2f8e,#ff6a3d 60%,#ffc14d);color:#140814}
+.mTabs{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.mTabs button{background:rgba(255,255,255,.07);border:0;border-radius:0;color:rgba(255,255,255,.8);font-size:14px;font-weight:700;letter-spacing:.16em;padding:11px 22px;min-width:120px;justify-content:center}
+.mTabs button:hover{background:rgba(255,255,255,.16);color:#fff}
+.mTabs button.on{background:#fff;color:#120c1c}
+.mInfo{text-align:right;font-size:13px;color:rgba(255,255,255,.7);line-height:1.5;font-weight:600}
+.mInfo b{display:block;font-size:20px;color:#fff;letter-spacing:.04em}
+.mLine{height:3px;margin:0 6vw;background:linear-gradient(90deg,#ff2f8e,#ff8a3d,#ffc14d)}
+.mBody{flex:1;overflow:auto;padding:28px 6vw}
+.mBody section{display:none}.mBody section.on{display:block;animation:mIn .3s ease}
+@keyframes mIn{from{opacity:0;transform:translateY(8px)}}
+.mCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;max-width:1200px}
+.mCard{position:relative;height:min(46vh,380px);border:0;border-radius:6px;overflow:hidden;padding:0;background:#111;display:block;text-align:left;color:#fff;outline:3px solid transparent;transition:outline-color .15s,transform .15s}
+.mCard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.mCard:hover img,.mCard.sel img{transform:scale(1.06)}
+.mCard.sel,.mCard:hover{outline-color:#fff;transform:translateY(-3px)}
+.mCard span{position:absolute;left:0;right:0;bottom:0;padding:60px 20px 18px;background:linear-gradient(0deg,rgba(6,4,14,.95),rgba(6,4,14,0))}
+.mCard strong{display:block;font-size:26px;font-weight:800;font-style:italic;letter-spacing:-.01em}
+.mCard em{display:block;font-style:normal;font-size:13px;color:rgba(255,255,255,.78);margin-top:4px;line-height:1.45}
+.mCard .tagNew{position:absolute;top:14px;left:14px;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:.14em;background:#ff3d8b;border-radius:3px}
+.mRows{max-width:720px;display:flex;flex-direction:column;gap:6px}
+.mRow{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 18px;background:rgba(255,255,255,.06);font-weight:600;letter-spacing:.04em}
+.mRow:hover{background:rgba(255,255,255,.12)}
+.mRow input[type=range]{width:220px;accent-color:#ff5a7a}
+.mRow .opt{display:flex;gap:4px}.mRow .opt button{border-radius:0;background:rgba(255,255,255,.08);border:0;color:#fff;font-weight:700;letter-spacing:.1em;min-width:90px;justify-content:center}
+.mRow .opt button.on{background:#fff;color:#120c1c}
+.mKeys{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 28px;max-width:1100px}
+.mKeys div{display:flex;justify-content:space-between;padding:10px 14px;background:rgba(255,255,255,.05);font-size:14px}
+kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:4px;background:#fff;color:#120c1c;font:700 12px Inter,sans-serif;text-align:center;box-shadow:0 2px 0 rgba(255,255,255,.35)}
+.mCred{max-width:820px;font-size:14px;line-height:1.8;color:rgba(255,255,255,.85)}.mCred h4{font-size:15px;letter-spacing:.16em;margin:16px 0 4px;color:#ffb35c}
+.mFoot{display:flex;justify-content:flex-end;gap:26px;padding:16px 6vw 26px;font-size:13px;font-weight:600;color:rgba(255,255,255,.8)}
+@media(max-width:800px){.mTop{flex-wrap:wrap;gap:14px;padding:20px 5vw 0}.mTabs button{min-width:0;padding:9px 12px;font-size:12px}.mInfo{display:none}.bLoad{right:18px;bottom:22px}.bTip{bottom:70px;max-width:88vw}}
+
 button{font-family:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;cursor:pointer;padding:6px 12px;font-size:13px;font-weight:500;transition:.15s;user-select:none;touch-action:none;display:inline-flex;align-items:center;gap:6px}
 button:hover{border-color:var(--cyan);background:#1b2a58}
 button.on,button:active{background:var(--cyan);color:#001018;border-color:var(--cyan)}
@@ -162,6 +224,58 @@ h3{font-weight:600}
 </style>
 </head>
 <body>
+<!-- ============ boot loading screen (art = our own in-game renders) ============ -->
+<div id="boot">
+  <div class="art"><img src="ui/loading/art1.jpg" alt="" class="on"><img src="ui/loading/art2.jpg" alt=""><img src="ui/loading/art3.jpg" alt=""><img src="ui/loading/art4.jpg" alt=""><img src="ui/loading/art5.jpg" alt=""></div>
+  <div class="shade"></div>
+  <div class="bLogo"><span class="b1">ROBO</span><span class="b2">3D</span><small>DRIVE · PARK · EXPLORE</small></div>
+  <div class="bTip"><b>TIP</b><span id="bTipT"></span></div>
+  <div class="bPress">Press Enter or tap to continue</div>
+  <div class="bLoad"><span id="bLoadT">Loading</span><i class="spin"></i></div>
+  <div class="bBar"><i id="bBarI"></i></div>
+</div>
+<!-- ============ main / pause menu ============ -->
+<div id="menu" aria-hidden="true">
+  <div class="mTop">
+    <div class="mLogo">ROBO<b>3D</b></div>
+    <div class="mTabs" role="tablist"><button data-t="play" class="on">PLAY</button><button data-t="settings">SETTINGS</button><button data-t="controls">CONTROLS</button><button data-t="credits">CREDITS</button></div>
+    <div class="mInfo" id="mInfo"></div>
+  </div>
+  <div class="mLine"></div>
+  <div class="mBody">
+    <section data-p="play" class="on"><div class="mCards">
+      <button class="mCard" data-go="roam"><img src="ui/loading/art1.jpg" alt=""><span><strong id="mRoamT">Free Roam</strong><em>Walk the robot around, get into any car with Enter and drive anywhere.</em></span></button>
+      <button class="mCard" data-go="garage"><i class="tagNew">AUTO</i><img src="ui/loading/art4.jpg" alt=""><span><strong>Garage Shift</strong><em>The garage runs on its own: cars arrive, park and leave. Jump in and drive any of them.</em></span></button>
+      <button class="mCard" data-go="night"><img src="ui/loading/art5.jpg" alt=""><span><strong>Night Drive</strong><em>Same city after dark: street lights, headlights and a glowing robot.</em></span></button>
+    </div></section>
+    <section data-p="settings"><div class="mRows">
+      <label class="mRow">Sound effects<input type="range" min="0" max="100" data-mirror="vFx"></label>
+      <label class="mRow">Radio &amp; music<input type="range" min="0" max="100" data-mirror="vMu"></label>
+      <div class="mRow">Time of day<div class="opt" id="mDay"><button data-d="1">DAY</button><button data-d="0">NIGHT</button></div></div>
+      <div class="mRow">Loading screen on start<div class="opt" id="mIntro"><button data-i="1">ON</button><button data-i="0">OFF</button></div></div>
+    </div></section>
+    <section data-p="controls"><div class="mKeys">
+      <div>Move / drive<span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
+      <div>Get in / out of a car<span><kbd>Enter</kbd></span></div>
+      <div>Sprint · Jump<span><kbd>Shift</kbd> <kbd>Space</kbd></span></div>
+      <div>Horn<span><kbd>H</kbd></span></div>
+      <div>Change paint colour<span><kbd>C</kbd></span></div>
+      <div>Radio on/off · station<span><kbd>R</kbd> <kbd>[</kbd> <kbd>]</kbd></span></div>
+      <div>Auto garage · Auto valet<span><kbd>G</kbd> <kbd>V</kbd></span></div>
+      <div>Day / night<span><kbd>N</kbd></span></div>
+      <div>Mute<span><kbd>M</kbd></span></div>
+      <div>Wave · Dance · Spin<span><kbd>E</kbd> <kbd>R</kbd> <kbd>T</kbd></span></div>
+      <div>Pause menu<span><kbd>Esc</kbd></span></div>
+      <div>Camera<span>drag · scroll</span></div>
+    </div></section>
+    <section data-p="credits"><div class="mCred">
+      <h4>ROBO·3D</h4>A university project: a robot built from joints and pivots, a parking garage simulation and real cars at real scale. Built with three.js.
+      <h4>CARS</h4>Sketchfab models by ddiaz-design, BHP3D and alnmathew. Licences are in models/CREDITS.md (most are non-commercial). Car brands belong to their makers.
+      <h4>ART</h4>Loading screens are renders from this game. The style is inspired by open-world games; no logos or art from any studio are used.
+    </div></section>
+  </div>
+  <div class="mFoot"><span><kbd>Q</kbd> <kbd>E</kbd> Tabs</span><span><kbd>Enter</kbd> Select</span><span id="mBack"><kbd>Esc</kbd> Back</span></div>
+</div>
 
 <!-- ============ icon sprite ============ -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1681,12 +1795,12 @@ const MODELS=[
   {id:'tuk',name:'Tuk-tuk',type:'tuk',snd:'tuk',len:2.75,paint:/^Body_01$/}
 ];
 const FILE={elantra:'hyundai-elantra',seal:'byd-seal',atto3:'byd-atto3',u8:'byd-u8',fortuner:'toyota-fortuner',ioniq5:'hyundai-ioniq5',taycan:'porsche-taycan',su7:'xiaomi-su7',tuk:'tuk-tuk'};
-const GLB={};let glbPending=0;
+const GLB={},GLB_PROG={};let glbPending=0;
 (function(){
   if(typeof THREE.GLTFLoader==='undefined'||location.protocol==='file:')return;
   const dl=new THREE.DRACOLoader();dl.setDecoderPath('lib/draco/');
   const ld=new THREE.GLTFLoader();ld.setDRACOLoader(dl);
-  MODELS.forEach(M=>{glbPending++;ld.load(MD+FILE[M.id]+'.glb',gl=>{GLB[M.id]=gl.scene;glbPending--},undefined,()=>{glbPending--})});
+  MODELS.forEach(M=>{glbPending++;GLB_PROG[M.id]=[0,0];ld.load(MD+FILE[M.id]+'.glb',gl=>{GLB[M.id]=gl.scene;glbPending--},x=>{if(x&&x.total)GLB_PROG[M.id]=[x.loaded,x.total]},()=>{glbPending--})});
 })();
 // بنستنى تحميل الموديلات قبل ما نطلّع أول عربية (أقصى انتظار ٢٠ ثانية) عشان ما تظهرش العربيات القديمة.
 // spawning waits for the real models (no more fallback to the old built-in cars while the files are still downloading)
@@ -2790,10 +2904,84 @@ document.addEventListener('fullscreenchange',()=>{fsIcon();resize()});
 setTimeout(()=>startAct('wave'),700);
 
 let last=performance.now();
+
+/* ---------- boot loading screen + main / pause menu ---------- */
+const NOINTRO=/[?&]nointro/.test(location.search)||localStorage.getItem('robo3d.intro')==='0';
+const BOOT={on:!NOINTRO,t0:performance.now(),ready:false};
+const MENU={open:false,tab:0,card:0,paused:false};
+(function(){
+  const boot=$('#boot'),menu=$('#menu'),tabs=[...menu.querySelectorAll('.mTabs button')],secs=[...menu.querySelectorAll('.mBody section')],cards=[...menu.querySelectorAll('.mCard')];
+  const TIPS=['Press C while driving to change the paint colour.','Electric cars have no gears: listen for the motor whine rising with speed.','Turn on the auto garage (G) and the cars park and leave by themselves.','Every car is its real size, on the same scale as the 1.7 m robot.','Press Enter next to any car to get in, and Enter again to get out.','Garage fees are charged per started hour when a car drives out.','Press N to switch between day and night.','The radio (R) plays Quran recitations, bundled offline.'];
+  let ti=Math.floor(Math.random()*TIPS.length),ai=0;
+  const tipT=$('#bTipT');tipT.textContent=TIPS[ti];
+  const imgs=[...boot.querySelectorAll('.art img')];
+  if(!BOOT.on){boot.remove();}
+  else{
+    document.documentElement.style.overflow='hidden';
+    BOOT.slide=setInterval(()=>{imgs[ai].classList.remove('on');ai=(ai+1)%imgs.length;imgs[ai].classList.add('on');ti=(ti+1)%TIPS.length;tipT.parentNode.style.opacity=0;setTimeout(()=>{tipT.textContent=TIPS[ti];tipT.parentNode.style.opacity=1},500)},6000);
+    const tick=()=>{
+      if(!BOOT.on)return;
+      const P=Object.values(GLB_PROG);let a=0,b=0;P.forEach(([l,t])=>{a+=l;b+=t});
+      const done=glbPending<=0,frac=done?1:b?Math.min(.99,a/b*(P.filter(p=>p[1]).length/Math.max(1,P.length))):0;
+      $('#bBarI').style.width=(frac*100).toFixed(1)+'%';
+      const mb=v=>(v/1048576).toFixed(1);
+      if(done&&performance.now()-BOOT.t0>2500){if(!BOOT.ready){BOOT.ready=true;boot.classList.add('ready');$('#bLoadT').textContent='Ready'}}
+      else $('#bLoadT').textContent=b?'Loading cars  '+mb(a)+' / '+mb(b)+' MB':'Loading';
+      setTimeout(tick,150);
+    };tick();
+    const go=()=>{if(!BOOT.ready)return;SFX.init();BOOT.on=false;clearInterval(BOOT.slide);boot.classList.add('out');document.documentElement.style.overflow='';last=performance.now();setTimeout(()=>boot.remove(),900);openMenu(false)};
+    boot.addEventListener('pointerdown',go);BOOT.go=go;
+  }
+  const setTab=i=>{MENU.tab=(i+tabs.length)%tabs.length;tabs.forEach((b,k)=>b.classList.toggle('on',k===MENU.tab));secs.forEach((s,k)=>s.classList.toggle('on',k===MENU.tab));if(MENU.open)SFX.tick();syncSettings()};
+  const setCard=i=>{MENU.card=(i+cards.length)%cards.length;cards.forEach((c,k)=>c.classList.toggle('sel',k===MENU.card))};
+  tabs.forEach((b,i)=>b.onclick=()=>setTab(i));setCard(0);
+  cards.forEach((c,i)=>{c.onmouseenter=()=>setCard(i);c.onclick=()=>choose(c.dataset.go)});
+  function info(){const m=Math.floor(GAR.clock)%1440;$('#mInfo').innerHTML='<b>'+clockStr()+'</b>'+(GAR.revenue?'EGP '+GAR.revenue+' earned':'Robot · 1.7 m')}
+  function openMenu(paused){
+    MENU.open=true;MENU.paused=paused;menu.classList.add('open');menu.setAttribute('aria-hidden','false');
+    for(const k in held)held[k]=false;
+    $('#mRoamT').textContent=paused?'Resume':'Free Roam';$('#mBack').style.visibility=paused?'visible':'hidden';
+    info();setTab(0);setCard(0);
+    if(paused&&$('#stage').getBoundingClientRect().top!==0)$('#stage').scrollIntoView();
+  }
+  function closeMenu(){MENU.open=false;menu.classList.remove('open');menu.setAttribute('aria-hidden','true');last=performance.now()}
+  function choose(k){
+    closeMenu();SFX.init();
+    if(k==='garage'){if(!GAR.selfPark)setSelfPark(true);else $('#bGarage').click();if(!DAY)window.__toggleDay()}
+    else if(k==='night'){if(DAY)window.__toggleDay()}
+    else if(k==='roam'&&!MENU.paused&&!DAY)window.__toggleDay();
+  }
+  // settings tab: mirrors the sound panel sliders and the day/night button
+  function syncSettings(){
+    menu.querySelectorAll('[data-mirror]').forEach(r=>{r.value=$('#'+r.dataset.mirror).value});
+    $('#mDay').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.d==='1')===DAY));
+    const intro=localStorage.getItem('robo3d.intro')!=='0';$('#mIntro').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.i==='1')===intro));
+  }
+  menu.querySelectorAll('[data-mirror]').forEach(r=>r.oninput=()=>{const t=$('#'+r.dataset.mirror);t.value=r.value;t.oninput()});
+  $('#mDay').onclick=e=>{const b=e.target.closest('button');if(b&&(b.dataset.d==='1')!==DAY)window.__toggleDay();syncSettings()};
+  $('#mIntro').onclick=e=>{const b=e.target.closest('button');if(b){try{localStorage.setItem('robo3d.intro',b.dataset.i)}catch(_){}syncSettings()}};
+  // keys: captured before the game's own handlers while the boot screen or the menu is up
+  addEventListener('keydown',e=>{
+    if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&e.target.type!=='range')return;
+    if(BOOT.on){if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter')BOOT.go&&BOOT.go();e.stopImmediatePropagation();e.preventDefault();return}
+    if(!MENU.open){if(e.code==='Escape'&&!document.fullscreenElement){openMenu(true);e.preventDefault()}return}
+    e.stopImmediatePropagation();
+    if(e.code==='Escape'){if(MENU.paused)closeMenu()}
+    else if(e.code==='KeyQ')setTab(MENU.tab-1);
+    else if(e.code==='KeyE'||e.code==='Tab'){setTab(MENU.tab+1);e.preventDefault()}
+    else if(MENU.tab===0&&(e.code==='ArrowRight'||e.code==='KeyD'))setCard(MENU.card+1);
+    else if(MENU.tab===0&&(e.code==='ArrowLeft'||e.code==='KeyA'))setCard(MENU.card-1);
+    else if(MENU.tab===0&&(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space')){choose(cards[MENU.card].dataset.go);e.preventDefault()}
+  },true);
+  if(!BOOT.on&&!/[?&]nointro/.test(location.search))openMenu(false);   // loading screen turned off in settings: straight to the main menu
+  window.__menu={open:openMenu,close:closeMenu};
+})();
 // الحلقة الرئيسية: كل فريم تحدّث المشهد والكاميرا والخريطة وترسم.
 (function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  update(dt);updateCamera(dt);drawMini();
+  if(BOOT.on){requestAnimationFrame(loop);return}   // nothing to draw behind the loading screen
+  if(!MENU.open){update(dt);updateCamera(dt)}       // the pause menu freezes the world (the scene stays visible, blurred)
+  drawMini();
   renderer.render(scene,camera);
   requestAnimationFrame(loop);
 })(last);
