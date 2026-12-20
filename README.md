@@ -4,7 +4,7 @@
 
 **[▶ Play it live](https://robot-3d-project.vercel.app/)**
 
-An interactive 3D robot built with [Three.js](https://threejs.org/): a robot made of separate parts that walks, sprints, jumps over parkour obstacles, changes skins, and dances to a song.
+An interactive 3D robot built with [Three.js](https://threejs.org/): a robot made of separate parts that walks, sprints, explores a seaside city, changes skins, and dances to a song.
 
 **Final project:** the same robot now runs a **parking garage simulation** — you walk the robot to a car or a three-wheel tuk-tuk, get in, drive it through the entry gate, park it, and later drive it out through the exit gate, where the fee is charged. No build step — open `index.html`.
 
@@ -34,7 +34,7 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 
 - Articulated robot (head, torso, arms, legs) with real joints; click any part to learn what it does
 - Virtual joystick + keyboard, sprint, physics jump, vault and climb
-- Parkour course (stairs, box climb, vault walls, sprint hops) with a minimap
+- A seaside city (roads, buildings, glass towers, parks, beach) with a rotating minimap and a full map in the Esc menu (click to set a waypoint)
 - Skin customizer: colors, outfits, presets, skins saved in `localStorage`
 - Egyptian street-dance (mahraganat) choreography synced to the song's detected beat
 - **Parking garage (final project):** entry / exit barriers, 8 slots, queue of arriving vehicles, drive-it-yourself physics, parking detection, fees, minimap and a live HUD
@@ -49,7 +49,7 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
   - **Paint:** press **C** or the Paint button while driving to change the colour.
   - **Sound:** each car has its own. Electric cars use a motor whine and inverter tone that rise with speed (no gear shifts); the Taycan gets a fuller, sci-fi sound. Petrol and diesel cars have a geared engine, and the tuk-tuk putters.
 - **Day / night** lighting (button or key `N`) and a **Volume** panel with separate sliders for sound effects and radio/music (saved in the browser).
-- **A big world**: a glowing tech arena in the middle, a green **meadow** to the east and a **desert** to the west joined by a highway, with a second parking lot (**Garage B**) in the meadow
+- **A city world**: a road grid with avenues, crossings, buildings and glass towers, palm parks, Robo Square with its fountain, the covered parking garage, and Coral Beach by the ocean
 - **Quran radio** (no songs): one mixed station plus one station per reciter (Alafasy, Abdulbasit, Minshawi, Husary, Al-Ghamdi, Al-Muaiqly, As-Sudais, Ash-Shuraim, Rifai), bundled offline in `radio/quran/`. Plays by default when you get in; add your own files via `radio/playlist.json`
 - Each vehicle has its own engine (gears and revs), horn, door, start and crash sound — the tuk-tuk putters, the pickup clatters like a diesel
 - Engine sound that follows your speed (tuk-tuk putters), tyre screech, reverse beep, crash sound with sparks, smoke and camera shake, headlights
