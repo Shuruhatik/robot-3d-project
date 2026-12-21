@@ -15,7 +15,7 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
   <img src="docs/screenshots/city-04-dance.jpg" alt="Egyptian street-dance moves in the square" width="49%">
   <img src="docs/screenshots/city-05-explode.jpg" alt="Exploded parts view" width="49%">
   <img src="docs/screenshots/city-06-customize.jpg" alt="Skin customizer" width="49%">
-  <img src="docs/screenshots/city-07-garage.jpg" alt="The covered parking garage, roof faded while the robot is inside" width="49%">
+  <img src="docs/screenshots/city-07-garage.jpg" alt="The open-air parking lot on Garage Lane, a side street off the main roads" width="49%">
   <img src="docs/screenshots/city-08-lineup.jpg" alt="All nine real car models lined up in the square" width="49%">
   <img src="docs/screenshots/city-09-driving.jpg" alt="Driving the Taycan with the speed and RPM gauges" width="49%">
   <img src="docs/screenshots/city-10-tuk.jpg" alt="Driving the tuk-tuk through a crossing" width="49%">
@@ -44,7 +44,8 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
   - **Paint:** press **C** or the Paint button while driving to change the colour.
   - **Sound:** each car has its own. Electric cars use a motor whine and inverter tone that rise with speed (no gear shifts); the Taycan gets a fuller, sci-fi sound. Petrol and diesel cars have a geared engine, and the tuk-tuk putters.
 - **Day / night** lighting (button or key `N`) and a **Volume** panel with separate sliders for sound effects and radio/music (saved in the browser).
-- **A city world**: a road grid with avenues, crossings, buildings and glass towers, palm parks, Robo Square with its fountain, the covered parking garage, and Coral Beach by the ocean
+- **A city world**: a road grid with avenues, crossings, buildings and glass towers, palm parks, Robo Square with its fountain, an open-air parking lot on its own side street (Garage Lane), and Coral Beach by the ocean
+- **Every car is different**: real top speeds (up to 305 km/h for the Taycan) and 0–100 times, a per-car **speed limiter** (Settings, or `-` / `=` while driving), its own engine sound (turbo petrol with blow-off and pops, diesel clatter, single-cylinder tuk-tuk, electric whines), and exhaust smoke only from combustion engines
 - **Quran radio** (no songs): one mixed station plus one station per reciter (Alafasy, Abdulbasit, Minshawi, Husary, Al-Ghamdi, Al-Muaiqly, As-Sudais, Ash-Shuraim, Rifai), bundled offline in `radio/quran/`. Plays by default when you get in; add your own files via `radio/playlist.json`
 - Each vehicle has its own engine (gears and revs), horn, door, start and crash sound — the tuk-tuk putters, the pickup clatters like a diesel
 - Engine sound that follows your speed (tuk-tuk putters), tyre screech, reverse beep, crash sound with sparks, smoke and camera shake, headlights
