@@ -40,7 +40,10 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
   - The loading screen can be turned off in Settings.
 - **Real 3D car models** (glTF from Sketchfab; authors and licences are in `models/CREDITS.md`): Hyundai Elantra N, BYD Seal, BYD Atto 3, BYD Yangwang U8, Toyota Fortuner, Hyundai Ioniq 5 N, Porsche Taycan Turbo GT, Xiaomi SU7 Max and a tuk-tuk.
   - **Scale:** every car is its real length, on one shared scale with the 1.7 m robot. The garage bays (2.6 × 5.6 m) and the 6 m aisle are sized from the cars.
-  - **Wheels:** they spin and steer.
+  - **Wheels:** every wheel spins about its own hub in step with the distance rolled (forward and reverse), only the front wheels steer, and the tyres sit exactly on the road. The wheels hang off the car, not the sprung body, so they stay planted while the body pitches and rolls. `tools/wheel-check.js` verifies all 9 cars automatically.
+  - **Handling:** each car has its own mass, grip, braking and suspension. Steering lock shrinks with speed (understeer), corners are capped by tyre grip, braking distances grow with speed and weight, coasting slows you through drag and engine braking, and the body dives, squats and leans. The tuk-tuk is light and slow, the U8 and Fortuner feel heavy.
+  - **Brake:** `Space` (or the on-screen Brake button) brakes hard; steer while holding it at speed and the rear slides like a handbrake turn. Brake lights come on for you and for AI cars.
+  - **Chase camera:** behind and slightly above the car, looking ahead of it, with smooth lag in position and turning. It pulls back and widens the view with speed, never clips into buildings, and swings back behind the car a moment after you drag to look around. It fits the tall U8 and the small tuk-tuk alike.
   - **Paint:** press **C** or the Paint button while driving to change the colour.
   - **Sound:** each car has its own. Electric cars use a motor whine and inverter tone that rise with speed (no gear shifts); the Taycan gets a fuller, sci-fi sound. Petrol and diesel cars have a geared engine, and the tuk-tuk putters.
 - **Day / night** lighting (button or key `N`) and a **Volume** panel with separate sliders for sound effects and radio/music (saved in the browser).
@@ -51,7 +54,7 @@ An interactive 3D robot built with [Three.js](https://threejs.org/): a robot mad
 - Engine sound that follows your speed (tuk-tuk putters), tyre screech, reverse beep, crash sound with sparks, smoke and camera shake, headlights
 - The robot climbs in with an animation and sits visibly inside the (see-through) vehicle
 - **Auto garage** (`G` or the AUTO button): vehicles arrive, park, and leave on their own, one after another — ideal for demoing to an examiner
-- **Driving mode UI**: while driving, the robot buttons give way to Exit / Brake / Horn and a dashboard (speed, RPM, gear) appears in the top corner
+- **Driving mode UI**: while driving, the robot buttons give way to Exit / Brake (Space) / Horn and a dashboard (speed, RPM, gear) appears in the top corner
 - Optional **Auto valet**: the robot parks and retrieves vehicles by itself
 - Synthesized sound effects (Web Audio), fullscreen mode
 
@@ -69,14 +72,15 @@ Open <http://localhost:8765>.
 |---|---|
 | Joystick / `WASD` / arrows | Move |
 | `Shift` | Sprint (sprint into a wall to vault/climb) |
-| `Space` | Jump |
+| `Space` | Jump (on foot) · brake / handbrake (while driving) |
 | `E` / `R` / `T` | Wave / Dance / Spin |
 | `M` / `F` | Mute / Fullscreen |
 | `Enter` (or `P`) | Get in / out of the nearest vehicle |
 | `W` `S` `A` `D` / joystick (while driving) | Gas, brake / reverse, steer |
 | `H` | Horn |
 | `R` / `[` `]` | Car radio on/off / change station |
-| Mouse | Drag = orbit, wheel = zoom, click = inspect a part |
+| `-` / `=` (while driving) | Speed limiter down / up |
+| Mouse | Drag = orbit (while driving it eases back behind the car), wheel = zoom, click = inspect a part |
 
 `dance.mp3` is the default dance song; replace the file or pick another in the Customize panel.
 
