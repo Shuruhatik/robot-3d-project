@@ -1,0 +1,48 @@
+PERF aerial {"calls":301,"tris":88696} street {"calls":122,"tris":86518}
+PASS robot walks (6.3 u in 2 s)
+PASS Space jumps on foot
+PASS elantra: drives (86 km/h after 4 s)
+PASS elantra: steers
+PASS elantra: Space brakes (101→89 km/h), brake lights 1.00
+PASS elantra: stops and reverses (-25 km/h)
+PASS seal: drives (107 km/h after 4 s)
+PASS seal: steers
+PASS seal: Space brakes (120→109 km/h), brake lights 1.00
+PASS seal: stops and reverses (-25 km/h)
+PASS atto3: drives (63 km/h after 4 s)
+PASS atto3: steers
+PASS atto3: Space brakes (74→64 km/h), brake lights 1.00
+PASS atto3: stops and reverses (-18 km/h)
+PASS u8: drives (114 km/h after 4 s)
+PASS u8: steers
+PASS u8: Space brakes (128→119 km/h), brake lights 1.00
+PASS u8: stops and reverses (-25 km/h)
+PASS fortuner: drives (49 km/h after 4 s)
+PASS fortuner: steers
+PASS fortuner: Space brakes (58→50 km/h), brake lights 1.00
+PASS fortuner: stops and reverses (-14 km/h)
+PASS ioniq5: drives (124 km/h after 4 s)
+PASS ioniq5: steers
+PASS ioniq5: Space brakes (141→128 km/h), brake lights 1.00
+PASS ioniq5: stops and reverses (-25 km/h)
+PASS taycan: drives (175 km/h after 4 s)
+PASS taycan: steers
+PASS taycan: Space brakes (192→176 km/h), brake lights 1.00
+PASS taycan: stops and reverses (-25 km/h)
+PASS su7: drives (144 km/h after 4 s)
+PASS su7: steers
+PASS su7: Space brakes (161→-24 km/h), brake lights 1.00
+PASS su7: stops and reverses (-25 km/h)
+PASS tuk: drives (53 km/h after 4 s)
+PASS tuk: steers
+PASS tuk: Space brakes (56→49 km/h), brake lights 1.00
+PASS tuk: stops and reverses (-21 km/h)
+PASS park in the lot (A1)
+PASS AI traffic flows in and out of Garage Lane (in 27, out 24, longest wait 2.6 s)
+PASS minimap draws from MAPD (292 buildings, 83 road pieces)
+PASS desktop: zero console errors
+PASS mobile 375×812: joystick, Brake and Exit buttons on screen
+PASS mobile: on-screen Brake button brakes
+PASS mobile: zero console errors
+
+ALL CHECKS PASSED

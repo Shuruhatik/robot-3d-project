@@ -266,9 +266,11 @@ h3{font-weight:600}
       <div id="mLimits"></div>
     </div></section>
     <section data-p="controls"><div class="mKeys">
-      <div>Move / drive<span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
+      <div>Move · drive (S brakes, then reverses)<span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
+      <div>Brake / handbrake (driving)<span><kbd>Space</kbd></span></div>
       <div>Get in / out of a car<span><kbd>Enter</kbd></span></div>
-      <div>Sprint · Jump<span><kbd>Shift</kbd> <kbd>Space</kbd></span></div>
+      <div>Sprint · Jump (on foot)<span><kbd>Shift</kbd> <kbd>Space</kbd></span></div>
+      <div>Speed limiter −/+ (driving)<span><kbd>-</kbd> <kbd>=</kbd></span></div>
       <div>Horn<span><kbd>H</kbd></span></div>
       <div>Change paint colour<span><kbd>C</kbd></span></div>
       <div>Radio on/off · station<span><kbd>R</kbd> <kbd>[</kbd> <kbd>]</kbd></span></div>
@@ -277,7 +279,7 @@ h3{font-weight:600}
       <div>Mute<span><kbd>M</kbd></span></div>
       <div>Wave · Dance · Spin<span><kbd>E</kbd> <kbd>R</kbd> <kbd>T</kbd></span></div>
       <div>Pause menu<span><kbd>Esc</kbd></span></div>
-      <div>Camera<span>drag · scroll</span></div>
+      <div>Camera (drag to look around, it swings back behind the car)<span>drag · scroll</span></div>
     </div></section>
     <section data-p="credits"><div class="mCred">
       <h4>ROBO·3D</h4>A university project: a robot built from joints and pivots, a parking garage simulation and real cars at real scale. Built with three.js.
@@ -367,7 +369,7 @@ h3{font-weight:600}
       <button class="sprint" id="bSprint"><svg class="ic"><use href="#i-bolt"/></svg><small>Sprint</small></button>
       <button class="jump" data-act="jump"><svg class="ic"><use href="#i-jump"/></svg><small>Jump</small></button>
       <button class="exit" id="bExit"><svg class="ic"><use href="#i-x"/></svg><small>Exit</small></button>
-      <button class="brake" id="bBrake"><svg class="ic"><use href="#i-down"/></svg><small>Brake</small></button>
+      <button class="brake" id="bBrake" title="Brake / handbrake (Space)"><svg class="ic"><use href="#i-down"/></svg><small>Brake · Space</small></button>
       <button class="paint" id="bPaint" title="Change paint colour (C)"><i id="paintDot"></i><small>Paint</small></button>
       <button class="horn" id="bHorn"><svg class="ic"><use href="#i-music"/></svg><small>Horn</small></button>
     </div>
@@ -406,7 +408,7 @@ h3{font-weight:600}
     <p class="note" id="cNote">Skins are stored in this browser (localStorage).</p>
     <div class="cfoot"><button id="cRandom"><svg class="ic"><use href="#i-shuffle"/></svg>Randomize</button><button id="cReset"><svg class="ic"><use href="#i-reset"/></svg>Default</button></div>
   </aside>
-  <div class="hint">Drag to orbit • Scroll to zoom • Joystick or WASD to move • Shift to sprint • Space to jump • Enter to get in / out of a vehicle (W/S gas &amp; brake, A/D steer, H horn) • M to mute</div>
+  <div class="hint">Drag to orbit • Scroll to zoom • Joystick or WASD to move • Shift to sprint • Space to jump • Enter to get in / out of a vehicle (W gas, S brake / reverse, A/D steer, Space brake / handbrake, H horn) • M to mute</div>
 </div>
 
 <!-- ============ Parts ============ -->
@@ -484,11 +486,12 @@ h3{font-weight:600}
         <tr><th>Input</th><th>Action</th></tr>
         <tr><td><kbd>Enter</kbd> (or <kbd>P</kbd>)</td><td>Get in / out of the nearest vehicle</td></tr>
         <tr><td><kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd></td><td>Gas, brake / reverse, steer (the camera follows behind)</td></tr>
+        <tr><td><kbd>Space</kbd> (driving)</td><td>Brake / handbrake: hold it to stop hard; steer while holding it at speed and the rear slides. The brake lights come on.</td></tr>
         <tr><td><kbd>H</kbd></td><td>Horn (each vehicle has its own horn and engine sound)</td></tr>
         <tr><td><kbd>R</kbd> · <kbd>[</kbd> <kbd>]</kbd></td><td>Car radio on/off · previous / next station. Plays by default when you get in. It is a <b>Quran radio</b> (no songs): one mixed station and one station per reciter (Alafasy, Abdulbasit, Minshawi, Husary, Al-Ghamdi, Al-Muaiqly, As-Sudais, Ash-Shuraim, Rifai), all bundled offline</td></tr>
         <tr><td>Click a vehicle</td><td>See its type, plate, slot, stay time and fee</td></tr>
         <tr><td><kbd>G</kbd> / <b>AUTO</b> button — <b>Auto garage</b></td><td>Demo mode: vehicles arrive, park, and leave through the exit gate completely by themselves (no robot needed), one after another, and the camera moves to an overview. Press again to stop.</td></tr>
-        <tr><td>Driving HUD</td><td>While you drive, the robot buttons are replaced by <b>Exit / Brake / Horn</b>, and a dashboard in the top corner shows the <b>speed (km/h), RPM and gear</b>.</td></tr>
+        <tr><td>Driving HUD</td><td>While you drive, the on-foot buttons are replaced by <b>Exit / Brake (Space) / Horn</b>, and a dashboard in the top corner shows the <b>speed (km/h), RPM and gear</b>.</td></tr>
         <tr><td><kbd>V</kbd> — <b>Auto valet</b></td><td>Optional: the robot walks to vehicles that need a driver and parks / retrieves them by itself</td></tr>
       </table>
     </div>
@@ -516,7 +519,7 @@ h3{font-weight:600}
       <table>
         <tr><th>Input</th><th>Action</th></tr>
         <tr><td>Joystick or <kbd>↑ ↓ ← →</kbd> / <kbd>W A S D</kbd></td><td>Walk</td></tr>
-        <tr><td><kbd>Space</kbd></td><td>Jump (higher while sprinting)</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Jump on foot (higher while sprinting) · brake / handbrake while driving</td></tr>
         <tr><td><kbd>Shift</kbd> (hold)</td><td>Sprint — sprint into a wall to vault or climb it</td></tr>
         <tr><td><kbd>E</kbd> / <kbd>R</kbd> / <kbd>T</kbd></td><td>Wave / Dance / Spin</td></tr>
         <tr><td><kbd>M</kbd></td><td>Mute / unmute sound effects</td></tr>
@@ -1474,7 +1477,7 @@ const G=22,STEP=.5,RAD=.38;
 const ACTIONS={wave:2.6,dance:6,spin:1.4};
 let act=null,actT=0,phase=0,amp=0,heading=0,time=0,exploded=false,exK=0,auto=false,autoT=0;
 let vy=0,grounded=true,landT=0,landV=0,vaulting=false,airK=0,sprint=false,sprintK=0;
-const held={f:false,b:false,l:false,r:false};
+const held={f:false,b:false,l:false,r:false,hb:false};
 const spr={key:false,btn:false};
 const joy={x:0,y:0};
 const AUTO_DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -1834,7 +1837,7 @@ const TOP={tuk:7.5,wedge:18,gt:16},ACC={};
 const LIMIT={};try{Object.assign(LIMIT,JSON.parse(localStorage.getItem('robo3d.limit')||'{}'))}catch(_){}
 const realTop=c=>c.kmh?c.kmh/KMH:(PHYS[c.type]||PHYS.sedan).top;                       // the car's own top speed (world units/s)
 const topOf=c=>{const r=realTop(c),L=c.mid&&LIMIT[c.mid];return L?Math.min(r,L/KMH):r};   // what the driver may reach (limiter applied)
-const accOf=c=>c.z100?Math.max(4.5,32/c.z100):c.mid==='tuk'?4:(PHYS[c.type]||PHYS.sedan).acc;   // random mix (about 2 in 10 are tuk-tuks)
+const accOf=c=>c.z100?Math.max(2.6,25.5/c.z100):c.mid==='tuk'?4:(PHYS[c.type]||PHYS.sedan).acc;   // random mix (about 2 in 10 are tuk-tuks)
 Object.assign(GAR,{seatMan:false,seatK:0,seatDir:1,seatEnd:null,seatStarted:false,shake:0,exT:0,skidT:0,beepT:0});
 // مكان قعدة السواق لكل نوع: x/z جوه المركبة، hip ارتفاع الحوض، k مقياس الروبوت وهو قاعد.
 const SEAT={wedge:{x:.85,z:-1.0,hip:1.05,k:.42},gt:{x:.8,z:-.55,hip:1.35,k:.5},sedan:{x:.75,z:-.45,hip:1.5,k:.55},hatch:{x:.75,z:-.8,hip:1.5,k:.55},suv:{x:.8,z:-.5,hip:1.65,k:.62},pickup:{x:.8,z:.55,hip:1.65,k:.6},tuk:{x:0,z:.45,hip:1.65,k:.78}};
@@ -2060,17 +2063,48 @@ function buildGLB(g,type,color,want){
   m.position.set(-ctr.x*s,-box.min.y*s,-ctr.z*s);m.scale.multiplyScalar(s);
   hold.add(m);g.add(hold);
   // stand the car on its real lowest vertex (tyres), not on the loose bounding box, so the wheels don't hover
-  if(M.drop===undefined){M.drop=0;if(wheels.length){g.updateMatrixWorld(true);const v=new THREE.Vector3(),gi=g.matrixWorld.clone().invert();let mn=1e9;
-    hold.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,mw=new THREE.Matrix4().multiplyMatrices(gi,o.matrixWorld);for(let i=0;i<p.count;i+=2){v.fromBufferAttribute(p,i).applyMatrix4(mw);if(v.y<mn)mn=v.y}});   // lowest real vertex (the loose bounding box can sit below it)
-    if(mn>0&&mn<.5)M.drop=mn}}
+  if(M.drop===undefined){
+    g.updateMatrixWorld(true);const v=new THREE.Vector3(),gi=g.matrixWorld.clone().invert();
+    const low=root=>{let mn=1e9;root.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,mw=new THREE.Matrix4().multiplyMatrices(gi,o.matrixWorld);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(mw);if(v.y<mn)mn=v.y}});return mn};
+    const bots=wheels.map(w=>low(w.roll));
+    M.drop=bots.length?bots.reduce((a,b)=>a+b,0)/bots.length:Math.max(0,low(hold));
+    M.wres=bots.map(b=>Math.abs(b-M.drop)<.15?b-M.drop:0);
+  }
   hold.position.y=-M.drop;
+  if(M.wres){g.updateMatrixWorld(true);wheels.forEach((w,i)=>{const d=M.wres[i];if(!d)return;const st=w.roll.parent,par=st.parent,p0=st.getWorldPosition(new THREE.Vector3()),p1=p0.clone();p1.y-=d;st.position.add(par.worldToLocal(p1).sub(par.worldToLocal(p0.clone())));});g.updateMatrixWorld(true)}
   const fz=wheels.filter(w=>w.front).map(w=>w.z),rz=wheels.filter(w=>!w.front).map(w=>w.z);
   const avg=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);
   wheels.forEach(w=>w.r*=s);
   const H=size.y*s,hw=Math.min(size.x*s/2,.96*WU);               // bounding box includes the mirrors; collision uses the body width (≈1.92 m)
+  const tail=tailLamps(g,hold,M,L/2,hw,H);
+  g.updateMatrixWorld(true);wheels.forEach(w=>{const st=w.roll.parent;g.attach(st);w.q0=st.quaternion.clone()});   // wheels hang off the car itself, not the sprung body: only the body pitches and rolls
   const hip=H*.3,k=Math.min(RS,(H-.2-hip)/3.05);                 // robot seat: shrink only as much as needed to keep its head under the roof
   const seat=M.type==='tuk'?{x:0,z:-.05*L,hip:H*.33,k:Math.min(RS,(H-.15-H*.33)/3.05)}:{x:hw*.38,z:-.04*L,hip,k};
-  return{hl:L/2,hw,wb:Math.abs(avg(fz)-avg(rz))*s||L*.6,wheels,plateY:.75,plateZ:L/2,seat,body:hold,model:M,paints,noPlate:true};
+  return{hl:L/2,hw,H,wb:Math.abs(avg(fz)-avg(rz))*s||L*.6,wheels,plateY:.75,plateZ:L/2,seat,body:hold,model:M,paints,noPlate:true,tail};
+}
+const TAIL_RX=/red_glass|red_emis|^tail_light$|in_tail|Tail_light_Plas/;
+const brakeGlowMat=new THREE.SpriteMaterial({map:glowTex,color:0xff1a10,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0,fog:true});
+function tailLamps(g,hold,M,hl,hw,H){
+  g.updateMatrixWorld(true);
+  const gi=g.matrixWorld.clone().invert(),mats=[];
+  if(!M.tailPts){
+    const bx={L:new THREE.Box3(),R:new THREE.Box3()},v=new THREE.Vector3();
+    hold.traverse(o=>{if(!o.isMesh)return;const ms=[].concat(o.material);if(!ms.some(m=>TAIL_RX.test(m.name)))return;const p=o.geometry.attributes.position,mw=new THREE.Matrix4().multiplyMatrices(gi,o.matrixWorld);
+      for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(mw);if(v.z<-hl*.6)bx[v.x>0?'L':'R'].expandByPoint(v)}});
+    const pts=['L','R'].filter(k=>!bx[k].isEmpty()).map(k=>{const c=bx[k].getCenter(new THREE.Vector3());c.z=bx[k].min.z-.05;return c});
+    M.tailPts=pts.length===2&&Math.abs(pts[0].x)>.4?pts:M.id==='tuk'?[new THREE.Vector3(hw*.78,H*.33,-hl-.02),new THREE.Vector3(-hw*.78,H*.33,-hl-.02)]:[new THREE.Vector3(hw*.7,H*.55,-hl+.05),new THREE.Vector3(-hw*.7,H*.55,-hl+.05)];
+  }
+  hold.traverse(o=>{if(!o.isMesh)return;const ms=[].concat(o.material);if(!ms.some(m=>TAIL_RX.test(m.name)))return;
+    const nm=ms.map(m=>{if(!TAIL_RX.test(m.name))return m;const c=m.clone();c.emissive=new THREE.Color(0xff1508);c.emissiveIntensity=0;mats.push(c);return c});o.material=Array.isArray(o.material)?nm:nm[0]});
+  const sprites=M.tailPts.map(p=>{const s=new THREE.Sprite(brakeGlowMat.clone());s.position.copy(p);s.scale.setScalar(M.id==='tuk'?1.1:1.5);s.visible=false;g.add(s);return s});
+  return{mats,sprites,k:0};
+}
+function brakeLights(c,on,dt){
+  const T=c.tail;if(!T)return;
+  T.k+=((on?1:0)-T.k)*Math.min(1,dt*(on?18:9));
+  const k=T.k,night=DAY?0:1;
+  T.mats.forEach(m=>m.emissiveIntensity=k*2.4);
+  T.sprites.forEach(s=>{s.visible=k>.02||night>0;s.material.opacity=(night?.35:0)+k*(.75+.15*night)});
 }
 function makeVehicle(type,color,plate,want){
   const g=new THREE.Group(),paint=carPaint(color);
@@ -2081,7 +2115,7 @@ function makeVehicle(type,color,plate,want){
   const pf=new THREE.Mesh(pg,plateMat);if(info.noPlate)pf.visible=false;pf.position.set(0,info.plateY,info.plateZ+(info.plateBack?0:.02));if(info.plateBack)pf.rotation.y=Math.PI;g.add(pf);
   if(!info.plateBack&&!info.noPlate){const pb=new THREE.Mesh(pg,plateMat);pb.position.set(0,info.plateY,-info.plateZ-.02);pb.rotation.y=Math.PI;g.add(pb)}
   const mark=new THREE.Mesh(new THREE.ConeGeometry(.55,1.1,10),markMat);mark.rotation.x=Math.PI;mark.visible=false;g.add(mark);
-  return{group:g,type,mid:info.model?info.model.id:null,kmh:info.model?info.model.kmh:0,z100:info.model?info.model.z100:0,ev:!!(info.model&&/^ev/.test(info.model.snd)),name:info.model?info.model.name:VEH_NAME[type],snd:info.model?info.model.snd:type,paints:info.paints||[],color,body:info.body||null,seat:info.seat,hl:info.hl,hw:info.hw,wb:info.wb,wheels:info.wheels,mark,plateTex,plateMat};
+  return{group:g,type,mid:info.model?info.model.id:null,kmh:info.model?info.model.kmh:0,z100:info.model?info.model.z100:0,ev:!!(info.model&&/^ev/.test(info.model.snd)),name:info.model?info.model.name:VEH_NAME[type],snd:info.model?info.model.snd:type,paints:info.paints||[],color,body:info.body||null,H:info.H||3.2,tail:info.tail||null,seat:info.seat,hl:info.hl,hw:info.hw,wb:info.wb,wheels:info.wheels,mark,plateTex,plateMat};
 }
 
 // يعمل مركبة جديدة (عربية أو توك توك عشوائي) عند أول الطريق ويحطها في الطابور (يرجّع false لو المكان زحمة).
@@ -2133,7 +2167,7 @@ function exitCar(c,x,z,face){
 }
 // يركّن السيارة في موقفها بالظبط (للروبوت-الخادم التلقائي)، والروبوت ينزل منها من ناحية الممر.
 function parkCar(c){
-  const s=c.slot;if(c.body){c.pt=c.rl=0;c.body.rotation.set(0,0,0)}c.x=s.x;c.z=s.z;c.h=s.row===0?Math.PI:0;c.v=0;c.state='parked';s.state='occupied';
+  const s=c.slot;if(c.body){c.pt=c.rl=c.pv=c.rv=0;c.body.rotation.set(0,0,0)}c.x=s.x;c.z=s.z;c.h=s.row===0?Math.PI:0;c.v=0;c.state='parked';s.state='occupied';
   c.parkedAt=GAR.t;c.leaveAt=GAR.t+(GAR.selfPark?8+Math.random()*14:18+Math.random()*32);if(GAR.driving!==c)c.valet=false;c.why='';garLog('Parked in '+s.id+' ✓');
   c.group.position.set(c.x,0,c.z);c.group.rotation.y=c.h;
   if(GAR.driving===c){const d=doorPoint(c);exitCar(c,d.x,d.z,s.row===0?0:Math.PI)}
@@ -2171,7 +2205,7 @@ function enterCar(c){
 // يركب الروبوت أقرب مركبة ويتحكم فيها بنفسه (يرجّع false لو مفيش مركبة قريبة).
 function enterManual(c){
   if(c.slot){c.slot.state='free';c.slot.car=null;c.slot=null}
-  GAR.driving=c;c.manual=true;c.valet=true;c.claimed=false;c.ready=false;c.state='driven';c.path=[];c.i=0;c.gate=null;c.permit=false;c.why='';c.v=0;
+  GAR.driving=c;c.manual=true;c.valet=true;c.claimed=false;c.ready=false;c.state='driven';c.path=[];c.i=0;c.gate=null;c.permit=false;c.why='';c.v=0;c.mh=c.h;c.bk=0;held.hb=false;
   {const pd=document.getElementById('paintDot');if(pd)pd.style.background='#'+(c.color||0).toString(16).padStart(6,'0');}
   GAR.valet.car=null;GAR.valet.path=[];GAR.thr=GAR.steer=0;act=null;
   const P=robot.position;GAR.seatEnd={x:P.x,z:P.z,h:heading};GAR.seatMan=true;GAR.seatK=0;GAR.seatDir=1;GAR.seatStarted=false;SFX.door(c.type);
@@ -2179,7 +2213,7 @@ function enterManual(c){
 // يجرّب ينزل من المركبة: لو داخل موقف بتتركن، لو بعد بوابة الخروج صاحبها يمشي بيها، غير كده تفضل مكانها.
 function exitManual(){
   const c=GAR.driving;if(!c||!c.manual)return;
-  if(c.body){c.pt=c.rl=0;c.body.rotation.set(0,0,0)}
+  if(c.body){c.pt=c.rl=c.pv=c.rv=0;c.body.rotation.set(0,0,0)}
   if(GAR.seatDir<0)return;
   if(Math.abs(c.v)>1.2){garLog('Stop the vehicle first');return}
   const s=GAR.slots.find(s=>s.state==='free'&&Math.abs(c.x-s.x)<2.4&&Math.abs(c.z-s.z)<4.3&&(Math.abs(wrapA(c.h-(s.row?0:Math.PI)))<.55||Math.abs(wrapA(c.h-(s.row?Math.PI:0)))<.55));
@@ -2233,34 +2267,76 @@ function hitCount(c,x,z,h){
   return n;
 }
 const vehicleHits=(c,x,z,h)=>hitCount(c,x,z,h)>0;
-// قيادة المركبة بإيدك: W/S بنزين وفرامل، A/D توجيه (أو الجويستيك)، بفيزياء بسيطة وتصادم.
+// per model handling: kg mass, lat = lateral grip (u/s², the cornering limit), brk = full braking (u/s²), soft = suspension softness, ss = steering speed
+const HANDLE={
+  elantra:{kg:1450,lat:8.4,brk:8.6,soft:1,ss:5.5},
+  seal:{kg:2150,lat:8,brk:8.2,soft:.95,ss:5},
+  atto3:{kg:1750,lat:7,brk:7.6,soft:1.25,ss:5},
+  u8:{kg:3460,lat:6,brk:6.8,soft:1.45,ss:3.4},
+  fortuner:{kg:2100,lat:5.8,brk:6.6,soft:1.6,ss:3.6},
+  ioniq5:{kg:2200,lat:8.8,brk:8.8,soft:.85,ss:5.5},
+  taycan:{kg:2300,lat:9.8,brk:9.6,soft:.6,ss:6.2},
+  su7:{kg:2200,lat:9.4,brk:9.2,soft:.7,ss:6},
+  tuk:{kg:400,lat:4.2,brk:5.2,soft:2,ss:7.5}
+};
+const hdl=c=>HANDLE[c.mid]||{kg:1500,lat:7.5,brk:7.5,soft:1,ss:5};
+// spins every wheel by the distance rolled and turns the front ones; locked = rear wheels stop (handbrake)
+const _wq=new THREE.Quaternion();
+function wheelsStep(c,step,locked){
+  c.wheels.forEach(w=>{const s=locked&&!w.front?0:step;if(w.ax){w.ang+=s/w.r;w.roll.quaternion.setFromAxisAngle(w.ax,w.ang);if(w.st)w.st.quaternion.copy(w.q0).multiply(_wq.setFromAxisAngle(w.up,-c.steer))}else{w.roll.rotation.x+=s/w.r;if(w.st)w.st.rotation.y=-c.steer}});
+}
+// suspension: the body pitches under acceleration / braking and rolls in corners (a damped spring, softer on SUVs and the tuk-tuk)
+function bodyStep(c,ax,ay,dt){
+  if(!c.body)return;const H=hdl(c),K=110/H.soft,D=2*Math.sqrt(K)*.6,lim=c.mid==='tuk'?.07:.045;
+  c.pv=(c.pv||0)+((clamp(ax*.0045*H.soft,-lim,lim)-(c.pt||0))*K-(c.pv||0)*D)*dt;c.pt=(c.pt||0)+c.pv*dt;
+  c.rv=(c.rv||0)+((clamp(-ay*.0055*H.soft,-lim,lim)-(c.rl||0))*K-(c.rv||0)*D)*dt;c.rl=(c.rl||0)+c.rv*dt;
+  c.body.rotation.x=clamp(c.pt,-lim,lim);c.body.rotation.z=clamp(c.rl,-lim,lim);
+}
+// قيادة المركبة بإيدك: W/S بنزين وفرامل/رجوع، A/D توجيه، Space فرامل/فرامل يد — كل عربية بوزنها وفراملها وتماسكها.
 function driveCar(c,dt){
   const jm=Math.hypot(joy.x,joy.y),jd=jm<.14?0:1;
-  const thr=clamp((held.f?1:0)-(held.b?1:0)-joy.y*jd,-1,1),st=clamp((held.r?1:0)-(held.l?1:0)+joy.x*jd,-1,1);
+  const thr=clamp((held.f?1:0)-(held.b?1:0)-joy.y*jd,-1,1),st=clamp((held.r?1:0)-(held.l?1:0)+joy.x*jd,-1,1),hb=held.hb;
   GAR.thr=thr;GAR.steer=st;
-  const top=topOf(c),rt=realTop(c),acc=accOf(c);
-  const P=PHYS[c.type]||PHYS.sedan,fr=Math.min(1,Math.max(0,c.v)/rt),av=Math.abs(c.v),br=Math.max(P.br,rt*.5);
-  const v0=c.v;
-  if(thr>.05)c.v+=(c.v<0?br:acc*(1-.85*fr*fr))*thr*dt;              // engine power fades as speed rises
-  else if(thr<-.05)c.v-=(c.v>0?br:acc*.5)*(-thr)*dt;
-  else{const d=(1.1+7*fr*fr)*dt;c.v=av<=d?0:c.v-Math.sign(c.v)*d}    // rolling resistance + air drag
-  if(c.v>top)c.v=Math.max(top,c.v-br*.6*dt);                          // limiter: eases down to the set speed
-  c.v=clamp(c.v,-4.5,rt);
+  const H=hdl(c),top=topOf(c),rt=realTop(c),acc=accOf(c),heavy=clamp((H.kg-1200)/2400,0,1);
+  const v0=c.v,fr=Math.min(1,Math.max(0,c.v)/rt);
+  let braking=hb?1:0;
+  if(!hb){
+    if(thr>.05){if(c.v<-.3)braking=thr;else c.v+=acc*(1-.85*fr*fr)*thr*dt}
+    else if(thr<-.05){if(c.v>.3)braking=-thr;else c.v-=acc*.45*(-thr)*dt}
+  }
+  c.bk=(c.bk||0)+(braking-(c.bk||0))*Math.min(1,dt*(16-7*heavy));        // brake pressure builds up (a bit slower on heavy cars)
+  const coast=Math.abs(thr)<.05||braking>0;
+  const slow=H.brk*c.bk*(hb?.9:1)+.003*c.v*c.v+(coast?(.25+.15*heavy)+(c.ev?.3:.35):0);   // brakes + air drag + rolling resistance + engine braking
+  {const av=Math.abs(c.v),d=slow*dt;c.v=av<=d?0:c.v-Math.sign(c.v)*d}
+  if(c.v>top)c.v=Math.max(top,c.v-H.brk*.5*dt);                               // limiter: eases down to the set speed
+  c.v=clamp(c.v,-5,rt);
+  const av=Math.abs(c.v),slide=hb&&av>3;
+  // steering: the lock shrinks with speed (understeer), and the turn is capped by the tyres' grip
+  const lock=(PHYS[c.type]||PHYS.sedan).lock*1.3/(1+Math.pow(av/(8+7*(1-heavy)),2)*.85);
+  c.steer+=(st*lock-c.steer)*Math.min(1,dt*H.ss);
+  let yaw=c.v/c.wb*Math.tan(c.steer);
+  const latMax=H.lat*(slide?.6:1);
+  c.under=Math.abs(yaw*c.v)>latMax&&av>4;
+  if(Math.abs(yaw*c.v)>latMax)yaw=Math.sign(yaw)*latMax/Math.max(.1,av);
+  if(slide)yaw*=1+.9*Math.min(1,Math.abs(st));                               // handbrake: the rear lets go and the car rotates
+  const nh=c.h-yaw*dt;
+  if(c.mh===undefined)c.mh=c.h;
+  const mh=c.mh+wrapA(nh-c.mh)*Math.min(1,dt*(slide?1.6:11));                 // travel direction lags the nose while the rear slides
+  const slip=Math.abs(wrapA(nh-mh));if(slip>.04)c.v-=Math.sign(c.v)*Math.min(av,slip*5*dt);
+  const nx=c.x+Math.sin(mh)*c.v*dt,nz=c.z+Math.cos(mh)*c.v*dt;
   const acl=(c.v-v0)/Math.max(dt,1e-3);
-  const target=st*(P.lock*1.5-.5*Math.min(1,av/Math.min(rt,20))*P.lock*1.5*Math.min(1,.6+av/rt));       // less steering lock at speed
-  c.steer+=(target-c.steer)*Math.min(1,dt*7);
-  const nh=c.h-c.v/c.wb*Math.tan(c.steer)*dt;
-  const nx=c.x+Math.sin(nh)*c.v*dt,nz=c.z+Math.cos(nh)*c.v*dt;
   // لو المركبة أصلًا متداخلة مع حاجة، نسمح بالحركة بس لو التداخل بيقل (تقدر تطلع بالرجوع) ومنسمحش تدخل أعمق.
   const hitNow=hitCount(c,c.x,c.z,c.h),hitNext=Math.abs(c.v)>.01?hitCount(c,nx,nz,nh):0;
   if(Math.abs(c.v)>.01&&hitNext>0&&!(hitNow>0&&hitNext<hitNow)){
     const sp=Math.abs(c.v);
     if(sp>2&&GAR.t>(c.crashCd||0)){c.crashCd=GAR.t+.35;const k=Math.min(1,sp/9);SFX.crash(k,c.type);GAR.shake=Math.max(GAR.shake,.2+.5*k);crashFx(c,k)}
-    c.v*=-.2;
-  }else{if(hitNow>0)c.v=clamp(c.v,-3,3);c.h=nh;c.x=nx;c.z=nz}
-  // صرير الإطارات (فرملة جامدة أو لفّة حادة بسرعة)، تنبيه رجوع، ودخان العادم.
+    c.v*=-.2;c.mh=c.h;
+  }else{if(hitNow>0)c.v=clamp(c.v,-3,3);c.h=nh;c.mh=mh;c.x=nx;c.z=nz}
+  c.braking=c.bk>.08&&av>.05||hb;
+  brakeLights(c,c.braking,dt);
+  // صرير الإطارات (فرملة جامدة، فرامل يد، أو لفّة فوق حد التماسك)، تنبيه رجوع، ودخان العادم.
   GAR.skidT-=dt;GAR.beepT-=dt;GAR.exT-=dt;
-  if(GAR.skidT<=0&&((thr<-.5&&c.v>5)||(Math.abs(c.steer)>.5&&Math.abs(c.v)>6))){GAR.skidT=.45;SFX.skid(Math.min(1,Math.abs(c.v)/top))}
+  if(GAR.skidT<=0&&((c.bk>.7&&av>7)||(slide&&av>4)||slip>.12||c.under)){GAR.skidT=.4;SFX.skid(Math.min(1,av/top))}
   if(c.v<-.5&&GAR.beepT<=0){GAR.beepT=.7;SFX.beep()}
   // exhaust: electric cars have none. Combustion: a faint wisp at idle, visible puffs only under load at low speed (diesel and the 2-stroke tuk-tuk more)
   if(!c.ev&&GAR.exT<=0){
@@ -2269,12 +2345,9 @@ function driveCar(c,dt){
     GAR.exT=load>.15?S.rate:.55;
     if(load>.15||Math.random()<.5){const sn=Math.sin(c.h),cs=Math.cos(c.h),bx=c.x-sn*(c.hl+.05)+cs*.55,bz=c.z-cs*(c.hl+.05)-sn*.55,k=load>.15?load:.25;
       puff(bx,.42,bz,-sn*(.6+k)+sn*c.v*.5,.15,-cs*(.6+k)+cs*c.v*.5,S.col,.18,.9+1.4*k,1+1.2*k,S.op*(.35+.65*k))}}
-  const step=c.v*dt;
-  c.wheels.forEach(w=>{if(w.ax){w.ang+=step/w.r;w.roll.quaternion.setFromAxisAngle(w.ax,w.ang);if(w.st)w.st.quaternion.setFromAxisAngle(w.up,-c.steer)}else{w.roll.rotation.x+=step/w.r;if(w.st)w.st.rotation.y=-c.steer}});
-  if(c.body){   // weight transfer: nose lifts under power, dives under braking, body leans outward in corners
-    c.pt=(c.pt||0)+((-acl*.0035)-(c.pt||0))*Math.min(1,dt*6);c.rl=(c.rl||0)+((-c.steer*Math.min(1,av/top)*.07)-(c.rl||0))*Math.min(1,dt*5);
-    c.body.rotation.x=clamp(c.pt,-.035,.035);c.body.rotation.z=clamp(c.rl,-.03,.03);
-  }
+  wheelsStep(c,c.v*dt,hb);
+  c.yawR=yaw;
+  bodyStep(c,acl,yaw*c.v,dt);
   c.group.position.set(c.x,0,c.z);c.group.rotation.y=c.h;
 }
 
@@ -2283,6 +2356,7 @@ function carStep(c,dt){
   if(c.state==='driven'){if(c.manual&&GAR.driving===c){if(GAR.seatK<1)c.v=0;else driveCar(c,dt)}return}
   if(c.gate&&c.x>c.gate.x+c.hl+1.3){c.gate=null;c.permit=false}
   if(c.state==='parked'){
+    if(c.tail&&c.tail.k>.01)brakeLights(c,false,dt);
     if(!c.ready&&GAR.t>=c.leaveAt){c.ready=true;c.askAt=c.leaveAt;if(!GAR.selfPark)garLog('An owner is back for a vehicle — look for the orange arrow')}
     return;
   }
@@ -2317,10 +2391,13 @@ function carStep(c,dt){
   let bl=carBlocked(c,mx,mz);
   if(bl){c.blk=(c.blk||0)+dt;if(c.blk>3&&typeof bl==='object'&&bl.blk>1&&!GAR.cars.some(o=>o!==c&&o.id<c.id&&o.blk>2&&o.state!=='gone')){bl=false;vmax=Math.min(vmax,1.6)}}else c.blk=0;
   if(bl)vmax=0;
+  const v0=c.v;
   c.v+=(vmax-c.v)*Math.min(1,dt*5);
   const step=c.v*dt;c.x+=mx*step;c.z+=mz*step;
   const vs=rev?0:clamp(wrapA(Math.atan2(dx,dz)-c.h)*1.2,-.55,.55);c.steer+=(vs-c.steer)*Math.min(1,dt*6);
-  c.wheels.forEach(w=>{if(w.ax){w.ang+=sg*step/w.r;w.roll.quaternion.setFromAxisAngle(w.ax,w.ang);if(w.st)w.st.quaternion.setFromAxisAngle(w.up,-c.steer)}else{w.roll.rotation.x+=sg*step/w.r;if(w.st)w.st.rotation.y=-c.steer}});
+  wheelsStep(c,sg*step,false);
+  brakeLights(c,c.v<v0-.02*dt*60||(vmax<.05&&c.v<.3),dt);
+  bodyStep(c,(c.v-v0)/Math.max(dt,1e-3)*sg,c.v*c.v/c.wb*Math.tan(c.steer),dt);
   c.group.position.set(c.x,0,c.z);c.group.rotation.y=c.h;
 }
 // يشيل مركبة خرجت من المشهد ويفرّغ ذاكرتها.
@@ -2854,22 +2931,51 @@ const BigMap=(()=>{
 })();
 
 /* camera + mouse orbit */
-// يحرّك الكاميرا حوالين الروبوت حسب الدوران والتقريب.
+// كاميرا السواقة: ورا العربية وفوقها شوية، بتبص قدّامها، بتتأخر بنعومة في اللفّ، وبتبعد وتوسّع الرؤية مع السرعة.
+const CC={k:0,c:null,yaw:0,oy:0,op:0,zoom:1,last:-9,d:0,ck:1,look:new THREE.Vector3(),pos:new THREE.Vector3(),init:false};
+const driveCam=()=>!!(GAR.driving&&GAR.driving.manual&&GAR.seatDir>0);
+// بيسحب الكاميرا لقدّام على خط النظر لو في مبنى بينها وبين الهدف (عشان ما تدخلش جوه الحيطان).
+function camClip(T,C,minF){
+  const dx=C.x-T.x,dy=C.y-T.y,dz=C.z-T.z;
+  for(let i=1;i<=28;i++){const f=i/28,x=T.x+dx*f,y=T.y+dy*f,z=T.z+dz*f;for(const o of obsNear(x,z))if(o.h>3&&y<o.h+.5&&x>o.x0-.6&&x<o.x1+.6&&z>o.z0-.6&&z<o.z1+.6)return Math.max(minF,(i-1.5)/28)}
+  return 1;
+}
+function carCam(c,dt){
+  const kv=Math.min(1,Math.abs(c.v)/Math.max(14,realTop(c)*.55)),H=c.H||3.2,L=c.hl*2;
+  if(!CC.init){CC.init=true;CC.yaw=c.h;CC.d=0;CC.ck=1;CC.look.set(c.x,H*.6,c.z)}
+  CC.yaw+=wrapA(c.h-CC.yaw)*Math.min(1,dt*(1.7+2.4*kv));
+  if(time-CC.last>1.4&&!drag){const e=Math.exp(-dt*2);CC.oy*=e;CC.op*=e}
+  const want=(L*.9+5+H*.65)*(1+.3*kv)*CC.zoom;CC.d+=(want-(CC.d||want))*Math.min(1,dt*2.5);if(!CC.d)CC.d=want;
+  const yw=CC.yaw+CC.oy,pitch=.2+.04*H/3+CC.op,dist=CC.d;
+  const T=new THREE.Vector3(c.x,H*.85+.6,c.z);
+  const P=new THREE.Vector3(c.x-Math.sin(yw)*Math.cos(pitch)*dist,T.y+Math.sin(pitch)*dist,c.z-Math.cos(yw)*Math.cos(pitch)*dist);
+  const hit=camClip(T,P,.18);CC.ck=hit<CC.ck?hit:CC.ck+(hit-CC.ck)*Math.min(1,dt*2.5);
+  P.lerpVectors(T,P,CC.ck);P.y=Math.max(P.y,.9);
+  const ahead=c.hl*.4+7*kv*Math.sign(c.v||1);
+  CC.look.lerp(new THREE.Vector3(c.x+Math.sin(c.h)*ahead,H*.55+.5,c.z+Math.cos(c.h)*ahead),Math.min(1,dt*6));
+  CC.pos.copy(P);
+  az=yw+Math.PI;   // the minimap and the on-foot camera follow the car camera
+  return 50+13*kv;
+}
+// يحرّك الكاميرا حوالين الروبوت حسب الدوران والتقريب، أو يتبع العربية وقت السواقة.
 function updateCamera(dt){
-  if(GAR.driving&&GAR.driving.manual&&!drag&&Math.abs(GAR.driving.v)>1)az+=wrapA(GAR.driving.h+Math.PI-az)*Math.min(1,dt*1.6);   // chase camera behind the vehicle
-  const t=robot.position.clone();t.y+=(GAR.driving?2.2:1.5)+(exploded?.3:0);
+  const D=driveCam()?GAR.driving:null;
+  if(D)CC.c=D;
+  CC.k+=((D?1:0)-CC.k)*Math.min(1,dt*(D?2.6:3.2));
+  let fv=46;
+  if(CC.c&&CC.k>.002){fv+=(carCam(CC.c,dt)-46)*CC.k}else{CC.init=false;CC.c=null;CC.oy=CC.op=0}
+  const t=robot.position.clone();t.y+=1.5+(exploded?.3:0);
   camTarget.lerp(t,Math.min(1,dt*4));
   camera.position.set(
     camTarget.x+Math.sin(az)*Math.cos(el)*dist,
     camTarget.y+Math.sin(el)*dist,
     camTarget.z+Math.cos(az)*Math.cos(el)*dist);
-  // camera collision: pull in along the view ray so tall buildings never swallow the camera
-  {const T=camTarget,C=camera.position,dx=C.x-T.x,dy=C.y-T.y,dz=C.z-T.z;let hit=1;
-   for(let i=1;i<=24;i++){const f=i/24,x=T.x+dx*f,y=T.y+dy*f,z=T.z+dz*f;let blocked=false;for(const o of obsNear(x,z))if(o.h>3&&y<o.h+.5&&x>o.x0-.6&&x<o.x1+.6&&z>o.z0-.6&&z<o.z1+.6){blocked=true;break}if(blocked){hit=Math.max(.08,(i-1.5)/24);break}}
-   camK=hit<camK?hit:camK+(hit-camK)*Math.min(1,dt*2.5);C.set(T.x+dx*camK,T.y+dy*camK,T.z+dz*camK)}
+  {const hit=camClip(camTarget,camera.position,.08),T=camTarget,C=camera.position;
+   camK=hit<camK?hit:camK+(hit-camK)*Math.min(1,dt*2.5);C.set(T.x+(C.x-T.x)*camK,T.y+(C.y-T.y)*camK,T.z+(C.z-T.z)*camK)}
+  const look=camTarget.clone();
+  if(CC.k>.002&&CC.c){const k=ease(clamp(CC.k,0,1));camera.position.lerp(CC.pos,k);look.lerp(CC.look,k)}
   if(GAR.shake>.002){camera.position.x+=(Math.random()-.5)*GAR.shake;camera.position.y+=(Math.random()-.5)*GAR.shake;GAR.shake*=Math.pow(.02,dt)}
-  camera.lookAt(camTarget);
-  const fv=46+(GAR.driving&&GAR.driving.manual?Math.min(10,Math.abs(GAR.driving.v)*1.1):0);
+  camera.lookAt(look);
   if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix()}
   sky.position.copy(camera.position);
   sun.position.set(robot.position.x+34,70,robot.position.z+26);sun.target.position.copy(robot.position);
@@ -2880,13 +2986,14 @@ canvas.addEventListener('pointermove',e=>{
   if(!drag)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+  if(driveCam()){CC.oy-=dx*.006;CC.op=clamp(CC.op+dy*.004,-.18,.9);CC.last=time;return}
   az-=dx*.006;el=clamp(el+dy*.005,.05,1.45);
 });
 canvas.addEventListener('pointerup',e=>{
   if(drag&&drag.m<6)pick(e);
   drag=null;
 });
-canvas.addEventListener('wheel',e=>{e.preventDefault();dist=clamp(dist+e.deltaY*.01,5,34)},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(driveCam())CC.zoom=clamp(CC.zoom+e.deltaY*.0008,.65,1.9);else dist=clamp(dist+e.deltaY*.01,5,34)},{passive:false});
 
 /* part picking */
 const ray=new THREE.Raycaster();let selected=null;
@@ -3028,7 +3135,7 @@ function cyclePaint(){
   c.paints.forEach(m=>m.color.setHex(c.color).convertSRGBToLinear());$('#paintDot').style.background='#'+c.color.toString(16).padStart(6,'0');SFX.tick();
 }
 $('#bPaint').addEventListener('pointerdown',cyclePaint);
-{const br=$('#bBrake'),up=()=>{held.b=false;br.classList.remove('on')};br.addEventListener('pointerdown',e=>{held.b=true;br.classList.add('on');e.preventDefault()});['pointerup','pointerleave','pointercancel'].forEach(t=>br.addEventListener(t,up))}
+{const br=$('#bBrake'),up=()=>{held.hb=false;br.classList.remove('on')};br.addEventListener('pointerdown',e=>{held.hb=true;br.classList.add('on');e.preventDefault()});['pointerup','pointerleave','pointercancel'].forEach(t=>br.addEventListener(t,up))}
 // وضع الجراج الأوتوماتيك: العربيات بتدخل وتركن وتطلع لوحدها (للعرض).
 function setSelfPark(on){
   GAR.selfPark=on;$('#bSelf').classList.toggle('on',on);
@@ -3057,7 +3164,7 @@ addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='color')return;
   if(e.target.tagName==='INPUT')return;
   if(KEYS[e.code]){held[KEYS[e.code]]=true;auto=false;$('#bAuto').classList.remove('on');e.preventDefault()}
-  else if(e.code==='Space'){doJump();e.preventDefault()}
+  else if(e.code==='Space'){if(GAR.driving&&GAR.driving.manual)held.hb=true;else doJump();e.preventDefault()}
   else if(e.code==='ShiftLeft'||e.code==='ShiftRight')spr.key=true;
   else if(e.code==='KeyE')startAct('wave');
   else if(e.code==='KeyR')startAct('dance');
@@ -3066,7 +3173,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyN'){window.__toggleDay()}
   else if(e.code==='KeyF')toggleFs();
 });
-addEventListener('keyup',e=>{if(KEYS[e.code])held[KEYS[e.code]]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')spr.key=false});
+addEventListener('keyup',e=>{if(KEYS[e.code])held[KEYS[e.code]]=false;if(e.code==='Space')held.hb=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')spr.key=false});
 addEventListener('blur',()=>{Object.keys(held).forEach(k=>held[k]=false);spr.key=false});
 
 // يظبط حجم الرسم والكاميرا لما حجم النافذة يتغيّر.
